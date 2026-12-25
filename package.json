@@ -1,31 +1,40 @@
 {
   "name": "printready",
+  "version": "0.2.0",
   "private": true,
+  "description": "Prepare A4 print jobs from PDFs, photos and multilingual instructions.",
+  "license": "MIT",
+  "author": "Om Deshmukh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OMDESHMUKH1045/PrintReady.git"
+  },
+  "homepage": "https://github.com/OMDESHMUKH1045/PrintReady#readme",
+  "bugs": "https://github.com/OMDESHMUKH1045/PrintReady/issues",
   "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "build": "bash scripts/build.sh",
     "validate": "node scripts/validate-artifact.mjs",
-    "dev": "node scripts/local.mjs",
-    "start": "node scripts/local.mjs",
+    "dev": "node --env-file-if-exists=.env scripts/local.mjs",
+    "start": "node --env-file-if-exists=.env scripts/local.mjs",
     "test": "node --test tests/*.test.mjs",
     "prestart": "node scripts/pack.mjs",
     "predev": "node scripts/pack.mjs",
     "pretest": "node scripts/pack.mjs",
-    "lint": "node scripts/check.mjs && prettier --check src scripts tests package.json .github/workflows",
-    "format": "prettier --write src scripts tests package.json .github/workflows",
-    "check": "npm run lint && npm test && npm run build && npm run validate"
+    "lint": "node scripts/check.mjs && node scripts/check-links.mjs && prettier --check .",
+    "format": "prettier --write .",
+    "check": "npm run lint && npm test && npm run build && npm run validate",
+    "pretest:e2e": "node scripts/pack.mjs",
+    "test:e2e": "node --test tests/e2e/*.test.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
+    "playwright": "1.63.0",
     "prettier": "3.10.3"
-  },
-  "version": "0.2.0",
-  "license": "MIT",
-  "author": "Om Deshmukh",
-  "engines": {
-    "node": ">=22.13"
-  },
-  "description": "Prepare A4 print jobs from PDFs, photos and multilingual instructions."
+  }
 }
