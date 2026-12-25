@@ -13,14 +13,87 @@ const csp = [
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",
+  "frame-ancestors 'none'",
 ].join("; ");
 const reply = (value, status = 200) =>
   Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
+// True only for a browser on the same computer as the local server. Tunnels and
+// proxies add forwarding headers or another host name, so they are excluded.
+const onThisComputer = (req, runtime) =>
+  runtime?.local === true &&
+  /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(
+    req.headers.get("host") || "",
+  ) &&
+  ![
+    "forwarded",
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "cf-connecting-ip",
+  ].some((h) => req.headers.has(h));
+const refusals = {
+  wrong: [403, "That access code is not correct. Check it in Settings."],
+  guessing: [429, "Too many incorrect codes. Try again in 10 minutes."],
+  minute: [429, "Too many requests. Wait a minute, then try again."],
+  day: [
+    429,
+    "The demo has reached today's AI limit. Quick commands still work.",
+  ],
+};
+// Chooses the key for a request. The server's key needs the access code unless
+// the app runs locally. Without a configured code it stays unused.
+async function authorise(req, env, runtime) {
+  const code = env.PRINTREADY_ACCESS_CODE || "";
+  const given = req.headers.get("x-printready-code");
+  const own = req.headers.get("x-sarvam-key");
+  const local = onThisComputer(req, runtime);
+  const canUnlock = !!env.SARVAM_API_KEY && code.length >= MIN_CODE_LENGTH;
+  const unlocked =
+    !!env.SARVAM_API_KEY &&
+    (local ||
+      (canUnlock &&
+        !!given &&
+        (await sameCode(given, encodeURIComponent(code)))));
+  const wrong = canUnlock && !!given && !unlocked;
+  if (!unlocked && !own && !wrong)
+    return {
+      refusal: reply(
+        {
+          error: canUnlock
+            ? "Enter the demo access code in Settings first."
+            : "Connect a Sarvam key in Settings first.",
+        },
+        401,
+      ),
+    };
+  const cap = Number(env.PRINTREADY_DAILY_LIMIT || 150);
+  const result = await checkUse(env, {
+    client:
+      req.headers.get(
+        env.LIMITER ? "cf-connecting-ip" : "x-printready-client",
+      ) || "unknown",
+    wrong,
+    daily: unlocked && !local ? (cap >= 0 ? cap : 0) : null,
+  });
+  if (result !== "ok") {
+    const [status, error] = refusals[result];
+    return { refusal: reply({ error }, status) };
+  }
+  return { token: unlocked ? env.SARVAM_API_KEY : own };
+}
 export default {
-  async fetch(req, env = {}) {
+  async fetch(req, env = {}, runtime) {
     const path = new URL(req.url).pathname;
     if (req.method === "GET") {
-      if (path === "/api/status") return reply({ ready: !!env.SARVAM_API_KEY });
+      if (path === "/api/status") {
+        const ready = !!env.SARVAM_API_KEY && onThisComputer(req, runtime);
+        return reply({
+          ready,
+          locked:
+            !ready &&
+            !!env.SARVAM_API_KEY &&
+            (env.PRINTREADY_ACCESS_CODE || "").length >= MIN_CODE_LENGTH,
+        });
+      }
       const key = path === "/" ? "/index.html" : path;
       if (Object.hasOwn(binaries, key))
         return new Response(
@@ -58,11 +131,16 @@ export default {
       !["/api/plan", "/api/listen", "/api/speak"].includes(path)
     )
       return reply({ error: "Unsupported request." }, 400);
-    const token = env.SARVAM_API_KEY || req.headers.get("x-sarvam-key");
-    if (!token)
-      return reply({ error: "Connect a Sarvam key in Settings first." }, 401);
     if (+req.headers.get("content-length") > 1600000)
       return reply({ error: "Shorten the clip or order." }, 413);
+    let token;
+    try {
+      const access = await authorise(req, env, runtime);
+      if (access.refusal) return access.refusal;
+      token = access.token;
+    } catch {
+      return reply({ error: "AI features are unavailable. Try again." }, 503);
+    }
     try {
       let body, endpoint;
       const headers = { "api-subscription-key": token };

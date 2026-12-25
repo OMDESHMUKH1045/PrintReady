@@ -32,5 +32,9 @@ fs.writeFileSync(
     ";\nconst binaries=" +
     JSON.stringify(binaries) +
     ";\n" +
+    // Workers accept only handlers and classes as named exports.
+    fs
+      .readFileSync("src/guard.mjs", "utf8")
+      .replace(/^export (?!class )/gm, "") +
     fs.readFileSync("src/server.mjs", "utf8"),
 );

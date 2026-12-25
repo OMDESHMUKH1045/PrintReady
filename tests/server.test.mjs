@@ -1,12 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import service from "../worker/index.js";
+import service, * as bundle from "../worker/index.js";
 
+let visitor = 0;
 const post = (path, body, { headers = {}, env = {} } = {}) =>
   service.fetch(
     new Request("https://local" + path, {
       method: "POST",
-      headers: { "x-printready": "1", "x-sarvam-key": "test", ...headers },
+      headers: {
+        "x-printready": "1",
+        "x-sarvam-key": "test",
+        // A new visitor each time keeps the rate limit out of unrelated tests.
+        "x-printready-client": String(++visitor),
+        ...headers,
+      },
       body,
     }),
     env,
@@ -21,11 +28,21 @@ const wav = (size = 64) => {
 };
 
 test("status reports whether a key exists without revealing it", async () => {
-  const get = (env) =>
-    service.fetch(new Request("https://local/api/status"), env);
-  assert.deepEqual(await (await get({})).json(), { ready: false });
-  const text = await (await get({ SARVAM_API_KEY: "secret-value" })).text();
-  assert.equal(text, '{"ready":true}');
+  const get = async (env) =>
+    (await service.fetch(new Request("https://local/api/status"), env)).text();
+  assert.equal(await get({}), '{"ready":false,"locked":false}');
+  // A key without an access code stays off rather than open to everyone.
+  assert.equal(
+    await get({ SARVAM_API_KEY: "secret-value" }),
+    '{"ready":false,"locked":false}',
+  );
+  assert.equal(
+    await get({
+      SARVAM_API_KEY: "secret-value",
+      PRINTREADY_ACCESS_CODE: "a-long-test-code",
+    }),
+    '{"ready":false,"locked":true}',
+  );
 });
 
 test("scan decoders are served as WebAssembly with their licences", async () => {
@@ -94,15 +111,12 @@ test("planning uses Sarvam 105B and accepts JSON wrapped in prose", async (t) =>
   const mock = t.mock.method(globalThis, "fetch", async () =>
     chat('Here you go:\n```json\n{"copies":2,"questions":[]}\n```'),
   );
-  const r = await post("/api/plan", order, {
-    env: { SARVAM_API_KEY: "server-key" },
-  });
+  const r = await post("/api/plan", order);
   assert.deepEqual(await r.json(), { copies: 2, questions: [] });
   const [url, options] = mock.mock.calls[0].arguments;
   assert.equal(url, "https://api.sarvam.ai/v2/chat/completions");
   assert.equal(JSON.parse(options.body).model, "sarvam-105b");
-  // The server key takes precedence over one supplied by the browser.
-  assert.equal(options.headers["api-subscription-key"], "server-key");
+  assert.equal(options.headers["api-subscription-key"], "test");
 });
 
 test("transcription sends WAV audio to Saaras", async (t) => {
@@ -136,4 +150,8 @@ test("upstream failures become safe, actionable errors", async (t) => {
     assert.ok(error);
     assert.ok(!error.includes("upstream detail"));
   }
+});
+
+test("the bundle exports only what a Worker host accepts", () => {
+  assert.deepEqual(Object.keys(bundle).sort(), ["UsageLimiter", "default"]);
 });

@@ -35,6 +35,8 @@ let state = fresh(),
   rates = { mono: 2, colour: 10, none: 0, staple: 5, spiral: 35 },
   key = "",
   server = false,
+  locked = false,
+  code = "",
   rec,
   timer,
   seq = 0;
@@ -744,15 +746,15 @@ function proposed(next) {
     "primary wide",
   );
 }
+const connected = () => !!(server || key || code);
 function mode() {
-  $("mode").textContent =
-    server || key ? "Sarvam connected*" : "Quick commands";
-  if (key || server) $("mode").textContent = "Sarvam mode";
+  $("mode").textContent = connected() ? "Sarvam mode" : "Quick commands";
 }
 fetch("/api/status")
   .then((r) => r.json())
   .then((d) => {
     server = !!d.ready;
+    locked = !!d.locked;
     mode();
   })
   .catch(() => {});
@@ -771,6 +773,25 @@ $("settings").onclick = () => {
     el("p", "Server key configured.");
     return;
   }
+  if (locked) {
+    const label = el("label", "Demo access code"),
+      input = el("input", "", "", label);
+    input.type = "password";
+    input.autocomplete = "off";
+    input.placeholder = code ? "Code active" : "Enter code";
+    button(
+      "Use access code",
+      () => {
+        if (!input.value.trim()) return;
+        code = input.value.trim();
+        key = "";
+        mode();
+        modal.close();
+        message("Access code set. The next request will check it.");
+      },
+      "primary wide",
+    );
+  }
   let l = el("label", "Optional Indus API key"),
     x = el("input", "", "", l);
   x.type = "password";
@@ -787,6 +808,7 @@ $("settings").onclick = () => {
       if (!x.value.trim()) return;
       x.type = "password";
       key = x.value.trim();
+      code = "";
       x.value = "";
       mode();
       modal.close();
@@ -798,6 +820,7 @@ $("settings").onclick = () => {
     "Clear key · Use quick commands",
     () => {
       key = "";
+      code = "";
       mode();
       modal.close();
     },
@@ -810,6 +833,7 @@ async function api(route, data) {
     headers: {
       "X-PrintReady": "1",
       ...(key ? { "X-Sarvam-Key": key } : {}),
+      ...(code ? { "X-PrintReady-Code": encodeURIComponent(code) } : {}),
       "Content-Type": route === "listen" ? "audio/wav" : "application/json",
     },
     body: route === "listen" ? data : JSON.stringify(data),
@@ -850,18 +874,17 @@ $("apply").onclick = () =>
   busy("Checking your order…", async () => {
     let text = $("instruction").value.trim();
     if (!text) throw Error("Enter instructions or choose an example.");
-    let plan =
-      key || server
-        ? await api("plan", {
-            text,
-            current: current(),
-            pages: state.pages.map((p, i) => ({
-              id: i + 1,
-              file: p.file,
-              sourcePage: p.num,
-            })),
-          })
-        : quick(text);
+    let plan = connected()
+      ? await api("plan", {
+          text,
+          current: current(),
+          pages: state.pages.map((p, i) => ({
+            id: i + 1,
+            file: p.file,
+            sourcePage: p.num,
+          })),
+        })
+      : quick(text);
     proposed(apply(state, plan));
   });
 async function speech(blob) {
@@ -903,7 +926,7 @@ async function speech(blob) {
   });
 }
 $("audioBtn").onclick = () =>
-  server || key ? $("audio").click() : $("settings").click();
+  connected() ? $("audio").click() : $("settings").click();
 $("audio").onchange = (e) => {
   let f = e.target.files[0];
   e.target.value = "";
@@ -914,7 +937,7 @@ $("record").onclick = async () => {
     rec.stop();
     return;
   }
-  if (!key && !server) return $("settings").click();
+  if (!connected()) return $("settings").click();
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -998,10 +1021,10 @@ $("review").onclick = $("dockReview").onclick = () => {
     "wide",
   );
   button("Preview sheets", () => $("sheets").click(), "wide");
-  if (!server && !key) {
+  if (!connected()) {
     el(
       "p",
-      "For spoken estimates in English, Hindi or Marathi, connect your Indus key in Settings.",
+      "For spoken estimates in English, Hindi or Marathi, connect Sarvam in Settings.",
       "hint",
     );
     return;

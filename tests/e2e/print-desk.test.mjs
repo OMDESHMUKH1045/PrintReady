@@ -348,3 +348,30 @@ test("voice notes are sent as 16 kHz mono WAV and estimates can be spoken", asyn
   assert.match(spoken[0].text, /अंदाजे खर्च \d+ रुपये/);
   assert.deepEqual(problems, []);
 });
+
+test("a protected demo asks for its access code and sends it only as a header", async (t) => {
+  const codes = [];
+  const { page } = await desk(t, async (page) => {
+    await page.route("**/api/status", (r) =>
+      r.fulfill({ json: { ready: false, locked: true } }),
+    );
+    await page.route("**/api/plan", (r) => {
+      codes.push(r.request().headers()["x-printready-code"]);
+      assert.doesNotMatch(r.request().postData(), /a-test-code/);
+      return r.fulfill({ status: 403, json: { error: "Not correct." } });
+    });
+  });
+  // Without the code, quick commands still work.
+  await press(page, "Apply order");
+  await press(page, "Apply these changes");
+  assert.equal(await page.textContent("#total"), "₹126");
+
+  await press(page, "Settings");
+  await page.getByLabel("Demo access code").fill("a-test-code ₹");
+  await press(page, "Use access code");
+  assert.equal(await page.textContent("#mode"), "Sarvam mode");
+  await press(page, "Apply order");
+  await idle(page);
+  assert.deepEqual(codes, [encodeURIComponent("a-test-code ₹")]);
+  assert.equal(await page.textContent("#notice"), "Not correct.");
+});

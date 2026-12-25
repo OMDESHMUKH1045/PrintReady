@@ -1,5 +1,7 @@
 import http from "node:http";
 import worker from "../worker/index.js";
+const host = process.env.HOST || "127.0.0.1";
+const local = ["127.0.0.1", "localhost", "::1"].includes(host);
 const port = Number(
   process.argv.includes("--port")
     ? process.argv[process.argv.indexOf("--port") + 1]
@@ -22,10 +24,14 @@ http
       let r = await worker.fetch(
         new Request("http://localhost" + req.url, {
           method: req.method,
-          headers: req.headers,
+          headers: {
+            ...req.headers,
+            "x-printready-client": req.socket.remoteAddress || "unknown",
+          },
           body: chunks.length ? Buffer.concat(chunks) : undefined,
         }),
         process.env,
+        { local },
       );
       res.writeHead(r.status, Object.fromEntries(r.headers));
       res.end(Buffer.from(await r.arrayBuffer()));
@@ -34,6 +40,4 @@ http
       res.end();
     }
   })
-  .listen(port, process.env.HOST || "127.0.0.1", () =>
-    console.log("PrintReady http://127.0.0.1:" + port),
-  );
+  .listen(port, host, () => console.log("PrintReady http://127.0.0.1:" + port));
