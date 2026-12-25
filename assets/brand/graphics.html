@@ -1,0 +1,179 @@
+<!doctype html>
+<!-- Source for banner.png (#banner) and social-preview.png (#social).
+     Screenshot each element in Chromium with the Inter and JetBrains Mono fonts. -->
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>PrintReady brand graphics</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+    body {
+      background: #888;
+      font-family: Inter, sans-serif;
+      color: #142f32;
+    }
+    .art {
+      position: relative;
+      width: 1280px;
+      overflow: hidden;
+      background: #f2f5f2;
+      margin-bottom: 20px;
+    }
+    #banner {
+      height: 440px;
+    }
+    #social {
+      height: 640px;
+    }
+    .teal {
+      position: absolute;
+      inset: 0 430px 0 0;
+      background: #142f32;
+      color: #fff;
+      padding: 0 64px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-weight: 750;
+      font-size: 84px;
+      letter-spacing: -5px;
+    }
+    .brand svg {
+      width: 96px;
+    }
+    .brand b {
+      color: #ff9969;
+      font-weight: inherit;
+      margin-left: -22px;
+    }
+    .tag {
+      font-size: 31px;
+      line-height: 1.32;
+      font-weight: 500;
+      letter-spacing: -0.7px;
+      margin-top: 24px;
+      max-width: 660px;
+    }
+    .foot {
+      font:
+        500 16px "JetBrains Mono",
+        monospace;
+      color: #88d7b8;
+      margin-top: 28px;
+    }
+    #social .brand {
+      font-size: 100px;
+    }
+    #social .brand svg {
+      width: 114px;
+    }
+    #social .tag {
+      font-size: 33px;
+    }
+    #social .foot {
+      font-size: 19px;
+      margin-top: 40px;
+    }
+    .crop {
+      position: absolute;
+      width: 22px;
+      height: 22px;
+      border: solid #ff8951;
+      border-width: 2px 0 0 2px;
+    }
+    .ticket {
+      position: absolute;
+      right: 62px;
+      top: 50%;
+      width: 414px;
+      transform: translateY(-50%) rotate(-2.5deg);
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 16px 40px #06191c40;
+      padding: 24px 28px;
+      font:
+        15.5px/1.85 "JetBrains Mono",
+        monospace;
+    }
+    #social .ticket {
+      transform: translateY(-50%) rotate(-2.5deg) scale(1.13);
+      right: 74px;
+    }
+    .ticket h2 {
+      font: 700 22px Inter;
+      letter-spacing: -0.6px;
+      margin-bottom: 8px;
+    }
+    .ticket div {
+      display: flex;
+      justify-content: space-between;
+    }
+    .cut {
+      border-top: 2px dashed #cbd7d2;
+      margin: 12px -28px;
+    }
+    .ticket .total {
+      font: 750 34px Inter;
+      letter-spacing: -1.2px;
+      align-items: center;
+    }
+    .total small {
+      font: 600 17px Inter;
+      letter-spacing: 0;
+    }
+  </style>
+  <template id="art">
+    <div class="teal">
+      <i class="crop" style="left: 26px; top: 26px"></i>
+      <i
+        class="crop"
+        style="left: 26px; bottom: 26px; transform: scaleY(-1)"
+      ></i>
+      <div class="brand">
+        <svg viewBox="0 0 40 40" fill="none">
+          <path
+            d="M10 13V4h20v9M7 29H3V14h34v15h-4"
+            stroke="#ff915b"
+            stroke-width="3.5"
+            stroke-linejoin="round"
+          />
+          <path d="M10 23h20v13H10z" fill="white" />
+          <path d="M14 28h12m-12 4h8" stroke="#173437" stroke-width="2" />
+          <circle cx="30" cy="19" r="1.6" fill="white" /></svg
+        >Print<b>Ready</b>
+      </div>
+      <p class="tag">
+        Mixed files and spoken instructions in.<br />A checked print PDF, price
+        and job ticket out.
+      </p>
+      <p class="foot">English · हिन्दी · मराठी</p>
+    </div>
+    <div class="ticket">
+      <h2>Job ticket</h2>
+      <div><span>Copies</span><span>2</span></div>
+      <div><span>Sides</span><span>double, long edge</span></div>
+      <div><span>Binding</span><span>spiral</span></div>
+      <div class="cut"></div>
+      <div><span>B&amp;W · 6 × ₹2</span><span>₹12</span></div>
+      <div><span>Colour · 4 × ₹10</span><span>₹40</span></div>
+      <div><span>Binding · 2 × ₹35</span><span>₹70</span></div>
+      <div class="cut"></div>
+      <div class="total"><small>Total</small><span>₹122</span></div>
+    </div>
+  </template>
+  <body>
+    <div class="art" id="banner"></div>
+    <div class="art" id="social"></div>
+    <script>
+      for (const el of document.querySelectorAll(".art"))
+        el.append(document.getElementById("art").content.cloneNode(true));
+    </script>
+  </body>
+</html>
