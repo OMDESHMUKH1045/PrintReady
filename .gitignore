@@ -4,6 +4,7 @@
 *.key
 *.log
 *.pdf
+!tests/fixtures/*.pdf
 *.wav
 *.zip
 *.tar.gz
