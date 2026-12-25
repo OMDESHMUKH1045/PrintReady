@@ -569,13 +569,15 @@ $("files").onchange = async (e) => {
       if (/\.pdf$/i.test(f.name)) {
         const lib = await import("/vendor/pdf.min.mjs");
         lib.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
-        let pdf;
+        // PDF.js 6 releases documents through the loading task. wasmUrl serves the
+        // JBIG2, JPEG 2000 and ICC decoders that scanned PDFs often need.
+        const task = lib.getDocument({
+          data: new Uint8Array(await f.arrayBuffer()),
+          useSystemFonts: true,
+          wasmUrl: "/vendor/",
+        });
         try {
-          pdf = await lib.getDocument({
-            data: new Uint8Array(await f.arrayBuffer()),
-            isEvalSupported: false,
-            useSystemFonts: true,
-          }).promise;
+          const pdf = await task.promise;
           check(pdf.numPages);
           for (let n = 1; n <= pdf.numPages; n++) {
             let page = await pdf.getPage(n),
@@ -598,7 +600,7 @@ $("files").onchange = async (e) => {
             "Could not read " + f.name + ". Try an unlocked PDF. " + e.message,
           );
         } finally {
-          await pdf?.destroy();
+          await task.destroy();
         }
       } else {
         if (!/\.(jpe?g|png|webp)$/i.test(f.name))
