@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest an improvement for print shops or their customers
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation at the print desk. Check the roadmap first.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like PrintReady to do?
+    validations:
+      required: true
