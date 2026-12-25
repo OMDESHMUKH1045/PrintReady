@@ -1,1 +1,30 @@
-PDF.js by Mozilla and contributors (Apache-2.0) renders PDFs. The build preserves its notices and serves the full licence at /vendor/LICENSE.txt. See https://github.com/mozilla/pdf.js. Prettier (MIT) is a development tool. Sarvam services are subject to their own terms.
+PrintReady is MIT licensed. The third-party components below keep their own
+licences. The build copies the bundled licence texts into the application.
+
+Bundled in the application
+
+  PDF.js 6.5.438, Mozilla and contributors, Apache-2.0
+    Reads and renders PDFs in the browser.
+    https://github.com/mozilla/pdf.js
+    Licence served at /vendor/LICENSE.txt
+
+  PDF.js WebAssembly decoders, shipped inside pdfjs-dist
+    jbig2.wasm     PDFium JBIG2 decoder, BSD-3-Clause and Apache-2.0
+                   /vendor/LICENSE_JBIG2.txt, /vendor/LICENSE_PDFJS_JBIG2.txt
+    openjpeg.wasm  OpenJPEG, BSD-2-Clause
+                   /vendor/LICENSE_OPENJPEG.txt, /vendor/LICENSE_PDFJS_OPENJPEG.txt
+    qcms_bg.wasm   qcms colour management, MIT
+                   /vendor/LICENSE_QCMS.txt, /vendor/LICENSE_PDFJS_QCMS.txt
+
+Development only, not distributed with the application
+
+  Prettier, MIT, https://github.com/prettier/prettier
+  Playwright, Apache-2.0, https://github.com/microsoft/playwright
+
+Services
+
+  Sarvam AI APIs are optional and subject to Sarvam's own terms. PrintReady is
+  an independent hackathon project and is not affiliated with Sarvam AI.
+
+The brand images are original. They are set in the Inter and JetBrains Mono
+typefaces (SIL Open Font License 1.1). Font files are not included.
