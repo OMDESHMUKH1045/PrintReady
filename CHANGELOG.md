@@ -12,6 +12,8 @@ Notable changes to PrintReady. The project follows [Semantic Versioning](https:/
 
 ### Added
 
+- Access code, visitor limits and a daily cap for the server's Sarvam key.
+- Cloudflare Workers configuration and `npm run verify:live`.
 - Content security policy.
 - Tests for PDF import and export, the server and complete browser journeys.
 - CI on Node.js 22 and 24, browser tests and a documentation link check.
@@ -19,6 +21,7 @@ Notable changes to PrintReady. The project follows [Semantic Versioning](https:/
 
 ### Changed
 
+- A server key no longer works for remote visitors unless `PRINTREADY_ACCESS_CODE` is set.
 - Spoken estimates need `SARVAM_TTS_VOICE_EN`, `SARVAM_TTS_VOICE_HI` and `SARVAM_TTS_VOICE_MR` as well as `SARVAM_TTS_MODEL`.
 
 ## 0.2.0: working prototype

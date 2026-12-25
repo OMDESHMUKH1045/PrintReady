@@ -2,14 +2,14 @@
 
 The API serves the PrintReady interface and is not a stable public API. All responses are JSON with `Cache-Control: no-store`.
 
-Every `POST` needs the header `X-PrintReady: 1`. If the server has no `SARVAM_API_KEY`, send a key in `X-Sarvam-Key`.
+Every `POST` needs the header `X-PrintReady: 1`. On a hosted server, also send the URL-encoded access code in `X-PrintReady-Code`, or your own Sarvam key in `X-Sarvam-Key`. See [how the key is protected](deployment.md#how-the-sarvam-key-is-protected).
 
 ## `GET /api/status`
 
-Reports whether a server key is set, without revealing it or checking that it works.
+`ready` means AI features work without a code or key. `locked` means they need the access code. Neither checks that the Sarvam key is valid.
 
 ```json
-{ "ready": false }
+{ "ready": false, "locked": true }
 ```
 
 ## `POST /api/listen`
@@ -78,11 +78,13 @@ Reads text aloud with Sarvam's latest TTS model. `language` is `en-IN` (default)
 
 Errors have the form `{ "error": "What to do next." }`. The local server may return a 413 with no body.
 
-| Status | Cause                                                                |
-| ------ | -------------------------------------------------------------------- |
-| 400    | Unknown route or missing `X-PrintReady` header                       |
-| 401    | No Sarvam key                                                        |
-| 413    | Request body over 1.6 MB                                             |
-| 422    | Invalid text, language or audio, or the TTS request was not accepted |
-| 502    | Sarvam failed, timed out or gave an unusable reply                   |
-| 503    | TTS model or voice not configured                                    |
+| Status | Cause                                                                  |
+| ------ | ---------------------------------------------------------------------- |
+| 400    | Unknown route or missing `X-PrintReady` header                         |
+| 401    | No access code or Sarvam key                                           |
+| 403    | Wrong access code                                                      |
+| 413    | Request body over 1.6 MB                                               |
+| 422    | Invalid text, language or audio, or the TTS request was not accepted   |
+| 429    | Visitor limit, daily cap or too many wrong codes                       |
+| 502    | Sarvam failed, timed out or gave an unusable reply                     |
+| 503    | TTS model or voice not configured, or the usage limiter is unavailable |

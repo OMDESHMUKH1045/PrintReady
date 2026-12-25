@@ -30,6 +30,7 @@ flowchart TB
 | `src/core.mjs`      | Pure functions: sheet layout, price, ranges, plan validation, PDF writer, spoken text |
 | `src/app.mjs`       | Interface, import, rendering, quick commands, audio, export                           |
 | `src/server.mjs`    | Static assets, request checks, Sarvam requests                                        |
+| `src/guard.mjs`     | Access code check, rate limits and daily cap                                          |
 | `scripts/pack.mjs`  | Combines the server, app and PDF.js into `worker/index.js`                            |
 | `scripts/local.mjs` | Runs the bundle on Node's HTTP server                                                 |
 

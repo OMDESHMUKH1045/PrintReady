@@ -2,21 +2,47 @@
 
 Nothing on this page is implemented unless marked as done. Order and scope may change.
 
-## Next
+## Hackathon plan
 
-- [ ] Test all three Sarvam products with live credentials
-- [ ] Try real orders with a local print shop and record what goes wrong
-- [ ] Test Firefox, Safari and common Android phones
-- [ ] Review accessibility with a screen reader
+Each day's work is committed when it is built and tested. Unfinished work moves to the next day.
+
+**25 December: secure foundation**
+
+- [x] Repair PDF import and add browser tests
+- [x] Access code, rate limits and daily cap for hosted AI
+- [x] Cloudflare Workers configuration
+- [ ] Verify all three Sarvam products with real requests
+- [ ] First live deployment
+
+**26 December: print desk UI**
+
+- [ ] Make voice ordering the clear first action
+- [ ] Highlight what will change before an order is applied
+- [ ] Clearer colour and B&W control, and a shorter first screen on phones
+
+**27 December: shop pricing and languages**
+
+- [ ] Remember shop rates on the device
+- [ ] Rates for paper and larger orders, based on how shops really charge
+- [ ] More Hindi and Marathi quick commands
+- [ ] Fix plan errors found with real Hindi, Marathi and mixed orders
+
+**28 December: PDF quality**
+
+- [ ] Sharper export, with file size and memory checks
+- [ ] True greyscale for B&W pages
+- [ ] Print test pages on a real printer
+
+**29 December: final testing**
+
+- [ ] Firefox, Safari and phone checks, keyboard and accessibility review
+- [ ] Full order on the live site, then final documentation and screenshots
 
 ## Later
 
-- [ ] Save shop rates between sessions
-- [ ] Higher-resolution export
+- [ ] Try real orders with a local print shop over several days
 - [ ] Detect near-duplicates such as re-scans
 - [ ] More paper sizes
-- [ ] More quick commands in Hindi and Marathi
-- [ ] Login and usage limits for hosted use
 
 ## Exploring
 

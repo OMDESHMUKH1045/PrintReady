@@ -28,7 +28,9 @@
     "format": "prettier --write .",
     "check": "npm run lint && npm test && npm run build && npm run validate",
     "pretest:e2e": "node scripts/pack.mjs",
-    "test:e2e": "node --test tests/e2e/*.test.mjs"
+    "test:e2e": "node --test tests/e2e/*.test.mjs",
+    "preverify:live": "node scripts/pack.mjs",
+    "verify:live": "node --env-file-if-exists=.env scripts/verify-live.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "6.5.438"

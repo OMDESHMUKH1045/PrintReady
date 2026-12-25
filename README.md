@@ -132,12 +132,13 @@ assets/       Brand graphics and screenshots
 
 Everything is optional. To connect Sarvam, copy `.env.example` to `.env`, fill in the values and restart.
 
-| Variable                               | Purpose                                    |
-| -------------------------------------- | ------------------------------------------ |
-| `SARVAM_API_KEY`                       | Enables voice notes and free-form orders   |
-| `SARVAM_TTS_MODEL`                     | TTS model ID for spoken estimates          |
-| `SARVAM_TTS_VOICE_EN`, `_HI` and `_MR` | A voice ID for each language               |
-| `HOST`, `PORT`                         | Local address, `127.0.0.1:8787` by default |
+| Variable                                           | Purpose                                    |
+| -------------------------------------------------- | ------------------------------------------ |
+| `SARVAM_API_KEY`                                   | Enables voice notes and free-form orders   |
+| `SARVAM_TTS_MODEL`                                 | TTS model ID for spoken estimates          |
+| `SARVAM_TTS_VOICE_EN`, `_HI` and `_MR`             | A voice ID for each language               |
+| `PRINTREADY_ACCESS_CODE`, `PRINTREADY_DAILY_LIMIT` | Protect the key on a hosted server         |
+| `HOST`, `PORT`                                     | Local address, `127.0.0.1:8787` by default |
 
 More in [Configuration](docs/configuration.md).
 
@@ -153,7 +154,7 @@ No test calls Sarvam or uses credits. See [Testing](docs/testing.md) for coverag
 
 ## Deployment
 
-`npm run build` creates a single server module in `dist/`. There is no public demo. PrintReady has no login or rate limiting, so **do not expose a server that holds an API key**. Read [Deployment](docs/deployment.md) first.
+`npm run build` creates a single server module in `dist/`. There is no public demo yet. On a hosted server, the Sarvam key works only with an access code, and requests have visitor and daily limits. See [Deployment](docs/deployment.md) for Cloudflare Workers steps.
 
 ## Privacy
 
