@@ -14,3 +14,5 @@ dist/
 .openai/
 coverage/
 .DS_Store
+.dev.vars*
+.wrangler/

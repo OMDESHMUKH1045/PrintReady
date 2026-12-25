@@ -1,0 +1,13 @@
+{
+  // Cloudflare Workers deployment. See docs/deployment.md.
+  // Keys, the access code and TTS settings are secrets and never go here.
+  "name": "printready",
+  "main": "dist/server/index.js",
+  "compatibility_date": "2026-06-01",
+  "no_bundle": true,
+  "keep_vars": true,
+  "durable_objects": {
+    "bindings": [{ "name": "LIMITER", "class_name": "UsageLimiter" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UsageLimiter"] }],
+}
