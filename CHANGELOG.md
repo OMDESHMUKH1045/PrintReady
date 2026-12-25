@@ -9,6 +9,7 @@ Notable changes to PrintReady. The project follows [Semantic Versioning](https:/
 - PDF import, which failed for every PDF after the PDF.js 6 upgrade.
 - Scanned PDFs that use JBIG2 or JPEG 2000 images, which could not be decoded.
 - `npm start` now reads `.env`, as `.env.example` implied.
+- Orders that mention the last page no longer sometimes mark the wrong page.
 
 ### Added
 
