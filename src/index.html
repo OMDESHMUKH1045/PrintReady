@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PrintReady — Print desk</title>
+    <meta name="theme-color" content="#122f33" />
+    <link rel="stylesheet" href="/desk.css" />
+    <style>
+      .skeleton {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 18px;
+      }
+      .skeleton i {
+        aspect-ratio: 0.82;
+        background: #e5e9e5;
+        border-radius: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap row">
+        <strong class="brand"
+          ><svg
+            width="36"
+            height="36"
+            viewBox="0 0 40 40"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M10 13V4h20v9M7 29H3V14h34v15h-4"
+              stroke="#ff915b"
+              stroke-width="3.5"
+              stroke-linejoin="round"
+            />
+            <path d="M10 23h20v13H10z" fill="white" />
+            <path d="M14 28h12m-12 4h8" stroke="#173437" stroke-width="2" />
+            <circle cx="30" cy="19" r="1.6" fill="white" /></svg
+          >Print<span>Ready</span></strong
+        >
+        <div class="group">
+          <button id="settings" class="ghost" data-icon="gear">Settings</button
+          ><button id="reset" class="ghost" data-icon="new">New job</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <noscript>This print desk needs JavaScript enabled.</noscript>
+      <div class="row title">
+        <div>
+          <div class="label" id="job">Sample job · Pune</div>
+          <h1>Print desk</h1>
+        </div>
+        <button id="load" class="flat" data-icon="reset">Reload sample</button>
+      </div>
+      <div class="grid">
+        <div class="left">
+          <section class="order">
+            <div class="row">
+              <h2>Customer instructions</h2>
+              <span class="small" id="mode">Quick commands</span>
+            </div>
+            <label for="instruction" class="sr">Type the print order</label>
+            <textarea
+              rows="2"
+              id="instruction"
+              maxlength="1500"
+              placeholder="First 2 pages colour, rest B&W, 2 copies, double-sided, spiral binding"
+            ></textarea>
+            <div class="row">
+              <div class="group">
+                <button id="record" data-icon="mic">Record</button
+                ><button
+                  data-icon="clip"
+                  title="Upload voice note"
+                  id="audioBtn"
+                  aria-label="Upload voice note"
+                ></button
+                ><input type="file" accept="audio/*" hidden id="audio" />
+                <button id="guide" class="flat">Examples</button>
+              </div>
+              <button class="primary" id="apply" data-icon="spark">
+                Apply order
+              </button>
+            </div>
+            <div id="notice" role="status"></div>
+          </section>
+          <section class="pages">
+            <div class="row">
+              <div>
+                <h2>Page lineup <span class="small" id="count"></span></h2>
+              </div>
+              <div class="group">
+                <button class="flat" id="undo" data-icon="undo" disabled>
+                  Undo</button
+                ><button id="add" data-icon="plus">Add files</button>
+              </div>
+            </div>
+            <input
+              id="files"
+              type="file"
+              accept=".pdf,.jpeg,.jpg,.png,.webp"
+              multiple
+              hidden
+            />
+            <p class="hint" id="fileHint">
+              PDF, JPG, PNG or WebP · Tap a page to move, rotate or remove it.
+            </p>
+            <div class="group tools">
+              <button id="range">Page ranges</button
+              ><button id="duplicates" hidden></button
+              ><button class="flat" id="sheets">Sheet view</button>
+            </div>
+            <div id="lineup" aria-live="polite">
+              <div class="skeleton" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </div>
+            </div>
+          </section>
+        </div>
+        <aside>
+          <section class="ticket">
+            <div class="row">
+              <h2>Job ticket</h2>
+              <span class="label">A4</span>
+            </div>
+            <div class="row copies">
+              <b>Copies</b>
+              <div class="step">
+                <button id="minus" aria-label="One fewer copy">−</button
+                ><input
+                  type="number"
+                  aria-label="Copies"
+                  min="1"
+                  max="99"
+                  id="copies"
+                  value="1"
+                /><button id="plus" aria-label="One more copy">+</button>
+              </div>
+            </div>
+            <p class="sub">Print sides</p>
+            <div class="seg" id="sides">
+              <button>Single</button><button>Double</button>
+            </div>
+            <p class="sub">Binding per copy</p>
+            <div id="binding" class="seg">
+              <button>None</button><button>Staple</button
+              ><button>Spiral</button>
+            </div>
+            <div class="cut"></div>
+            <div class="row">
+              <h2>Estimate</h2>
+              <button class="flat" id="rates">Edit rates</button>
+            </div>
+            <div class="small" id="units"></div>
+            <div id="pricing"></div>
+            <div class="row total">
+              <b>Total</b><strong id="total">₹0</strong>
+            </div>
+            <button class="primary wide" id="review" data-icon="eye">
+              Review & export
+            </button>
+            <p class="hint">
+              Editable sample rates in INR. Blank sides are free.
+            </p>
+          </section>
+          <div class="privacy" data-icon="lock">
+            Page preparation runs on your device. Documents stay in this
+            browser.
+          </div>
+        </aside>
+      </div>
+    </main>
+    <div class="dock row">
+      <strong id="dockTotal"></strong
+      ><button class="primary" id="dockReview">Review & export →</button>
+    </div>
+    <dialog id="modal" aria-labelledby="title">
+      <form method="dialog" class="row">
+        <h2 id="title"></h2>
+        <button aria-label="Close" class="flat">✕</button>
+      </form>
+      <div id="body"></div>
+      <p role="alert" id="error"></p>
+    </dialog>
+    <div id="busy" hidden role="status">
+      <div><span id="work"></span><progress></progress></div>
+    </div>
+    <script type="module" src="/app.mjs"></script>
+  </body>
+</html>

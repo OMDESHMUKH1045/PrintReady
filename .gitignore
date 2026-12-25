@@ -1,0 +1,15 @@
+.env*
+!.env.example
+*.pem
+*.key
+*.log
+*.pdf
+*.wav
+*.zip
+*.tar.gz
+node_modules/
+worker/
+dist/
+.openai/
+coverage/
+.DS_Store

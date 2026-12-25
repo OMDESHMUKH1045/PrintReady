@@ -1,0 +1,1069 @@
+import {
+  fresh,
+  layout,
+  quote,
+  parseRange,
+  apply,
+  makePDF,
+  spokenQuote,
+} from "./core.mjs";
+const $ = (id) => document.getElementById(id),
+  box = $("body"),
+  modal = $("modal");
+const icons = {
+  gear: "M3 6h7m4 0h7M3 12h2m4 0h12M3 18h11m4 0h3M10 4v4m-5 2v4m9 2v4",
+  new: "M12 4v16M4 12h16",
+  reset: "M4 4v6h6M4 10a8 8 0 1 1 1 6",
+  mic: "M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0m-7 7v4",
+  clip: "M9 12l6-6a3 3 0 0 1 4 4L9 20a5 5 0 0 1-7-7L13 2M6 15l9-9",
+  spark: "M10 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM19 2v6m-3-3h6",
+  undo: "M9 5l-6 6 6 6M3 11h12a6 6 0 0 1 6 6",
+  plus: "M4 12h16M12 4v16",
+  eye: "M2 12Q12 -3 22 12Q12 27 2 12M9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0",
+  lock: "M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3",
+};
+for (let el of document.querySelectorAll("[data-icon]"))
+  el.insertAdjacentHTML(
+    "afterbegin",
+    '<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="' +
+      icons[el.dataset.icon] +
+      '"/></svg>',
+  );
+let state = fresh(),
+  sample = true,
+  history = [],
+  rates = { mono: 2, colour: 10, none: 0, staple: 5, spiral: 35 },
+  key = "",
+  server = false,
+  rec,
+  timer,
+  seq = 0;
+const money = (n) => "₹" + Number(n.toFixed(2)).toLocaleString("en-IN"),
+  binding = ["none", "staple", "spiral"];
+function el(tag, text = "", cls = "", parent = box) {
+  const n = document.createElement(tag);
+  n.className = cls;
+  n.textContent = text;
+  parent.append(n);
+  return n;
+}
+function button(text, fn, cls = "", p = box) {
+  let b = el("button", text, cls, p);
+  b.onclick = fn;
+  return b;
+}
+function open(title) {
+  box.querySelector("audio")?.pause();
+  box.replaceChildren();
+  $("error").textContent = "";
+  $("title").textContent = title;
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+}
+function message(s, bad = false) {
+  $("notice").textContent = s;
+  $("notice").className = bad ? "problem" : "";
+}
+function err(e) {
+  if (modal.open) $("error").textContent = e.message;
+  else message(e.message, true);
+}
+async function busy(label, fn) {
+  $("busy").hidden = false;
+  $("work").textContent = label;
+  document.querySelector("main").inert = true;
+  document.querySelector("header").inert = true;
+  document.querySelector(".dock").inert = true;
+  try {
+    await fn();
+  } catch (e) {
+    err(e);
+  } finally {
+    $("busy").hidden = true;
+    for (let s of ["main", "header", ".dock"])
+      document.querySelector(s).inert = false;
+  }
+}
+function canvas(w, h) {
+  let c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  return c;
+}
+function fit(src, w = 1240, rot = 0, mono = false, pad = 0) {
+  let c = canvas(w, Math.round((w * 842) / 595)),
+    g = c.getContext("2d");
+  g.fillStyle = "white";
+  g.fillRect(0, 0, w, c.height);
+  if (!src) return c;
+  let swap = rot % 180 !== 0,
+    scale = Math.min(
+      (w - 2 * pad) / (swap ? src.height : src.width),
+      (c.height - 2 * pad) / (swap ? src.width : src.height),
+    );
+  g.translate(w / 2, c.height / 2);
+  g.rotate((rot * Math.PI) / 180);
+  g.drawImage(
+    src,
+    (-src.width * scale) / 2,
+    (-src.height * scale) / 2,
+    src.width * scale,
+    src.height * scale,
+  );
+  if (mono) {
+    let img = g.getImageData(0, 0, w, c.height),
+      a = img.data;
+    for (let i = 0; i < a.length; i += 4)
+      a[i] =
+        a[i + 1] =
+        a[i + 2] =
+          Math.round(a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11);
+    g.putImageData(img, 0, 0);
+  }
+  return c;
+}
+function makePage(src, name, file, num, colour = false) {
+  let thumb = fit(src, 280),
+    sig = fit(thumb, 76).toDataURL();
+  return {
+    id: ++seq,
+    src,
+    thumb,
+    sig,
+    name,
+    file,
+    num,
+    colour,
+    front: false,
+    rotation: 0,
+  };
+}
+function show(p, w = 280) {
+  return p
+    ? fit(w <= 280 ? p.thumb : p.src, w, p.rotation, !p.colour)
+    : fit(null, w);
+}
+function illustration(i) {
+  const c = canvas(1240, 1755),
+    g = c.getContext("2d"),
+    ink = "#112f36",
+    red = "#f66a3e",
+    mint = "#88d7b8";
+  const rect = (x, y, w, h, color) => {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+  };
+  function txt(t, x, y, size, color = ink) {
+    g.fillStyle = color;
+    g.font = "bold " + size + "px Arial";
+    g.fillText(t, x, y);
+  }
+  rect(0, 0, 1240, 1755, i === 0 ? ink : "#fffdf3");
+  if (i === 0) {
+    txt("URBAN STUDIES     /     PUNE", 90, 145, 40, mint);
+    txt("City in", 76, 400, 200, "white");
+    txt("Motion", 76, 585, 200, "white");
+    g.save();
+    g.translate(620, 1155);
+    g.rotate(-0.4);
+    for (let j = 0; j < 8; j++) {
+      g.strokeStyle = j % 2 ? mint : red;
+      g.lineWidth = 43;
+      g.beginPath();
+      g.moveTo(-950, j * 58 - 350);
+      g.lineTo(-200, j * 58 - 350);
+      g.bezierCurveTo(200, j * 58 - 350, -100, j * 58 + 40, 270, j * 58 + 40);
+      g.lineTo(950, j * 58 + 40);
+      g.stroke();
+    }
+    g.restore();
+    txt("FIELD REPORT     /     2026", 88, 1660, 42, "white");
+  } else if (i === 1) {
+    rect(0, 0, 1240, 55, red);
+    txt("02   /   FIELD DATA", 80, 185, 44);
+    txt("Travel patterns", 75, 355, 133);
+    let vals = [3, 5, 8, 4, 6, 7, 4];
+    vals.forEach((v, j) => {
+      rect(80 + 155 * j, 1050 - v * 72, 119, v * 72, j === 2 ? red : ink);
+      txt("MTWTFSS"[j], 118 + 155 * j, 1120, 40);
+    });
+    txt("Weekly observations", 80, 1290, 66);
+    for (let j = 0; j < 6; j++)
+      rect(80, 1360 + j * 43, j === 5 ? 710 : 1070, 14, "#a4b7b3");
+  } else if (i === 4) {
+    rect(50, 50, 1140, 1655, ink);
+    rect(66, 66, 1108, 1623, "white");
+    txt("FIELD STUDY", 380, 295, 66);
+    txt("Certificate", 176, 700, 172);
+    txt("OF COMPLETION", 345, 820, 62);
+    txt("City in Motion", 260, 1110, 104);
+    txt("SAMPLE    •    PUNE", 390, 1470, 44);
+  } else {
+    txt("PUNE    /    FIELD REPORT", 82, 140, 39);
+    rect(82, 191, 1076, 5, ink);
+    txt(i === 2 ? "Observations" : "Route analysis", 75, 360, 135);
+    for (let k = 0; k < 2; k++) {
+      txt(k ? "02   Findings" : "01   Approach", 82, 505 + 600 * k, 57);
+      for (let j = 0; j < 9; j++)
+        rect(
+          82,
+          563 + 600 * k + j * 49,
+          j === 8 ? 600 : 1060 - (j % 3) * 24,
+          16,
+          "#778786",
+        );
+    }
+    txt("SAMPLE      /      0" + (i + 1), 80, 1670, 38);
+  }
+  return c;
+}
+const example =
+  "First 2 pages colour, rest B&W, 2 copies, double-sided, spiral binding";
+const marathi =
+  "पहिली दोन पानं कलर, बाकी ब्लॅक अँड व्हाइट, दोन कॉपी, दोन्ही बाजू, स्पायरल बाइंडिंग";
+const hindi =
+  "पहले दो पेज कलर, बाकी ब्लैक एंड व्हाइट, दो कॉपी, दोनों तरफ, स्पाइरल बाइंडिंग";
+function start(useSample) {
+  state = fresh();
+  history = [];
+  sample = useSample;
+  if (sample) {
+    state.pages = [0, 1, 2, 3, 4].map((i) =>
+      makePage(
+        illustration(i),
+        i === 4 ? "Certificate.png" : "City in Motion.pdf",
+        i === 4 ? 2 : 1,
+        i === 4 ? 1 : i + 1,
+        i === 0,
+      ),
+    );
+    state.pages.push({
+      ...state.pages[2],
+      id: ++seq,
+      name: "Scan.jpg",
+      file: 3,
+      num: 1,
+    });
+  }
+  $("instruction").value = sample ? example : "";
+  message("");
+  render();
+}
+function commit(next) {
+  history.push(state);
+  if (history.length > 20) history.shift();
+  state = next;
+  modal.close();
+  render();
+  message("");
+}
+function change(values) {
+  commit({ ...state, ...values });
+}
+function modify(i, values) {
+  change({
+    pages: state.pages.map((p, j) => (j === i ? { ...p, ...values } : p)),
+  });
+}
+function dupes() {
+  let seen = new Map(),
+    d = [];
+  state.pages.forEach((p, i) => {
+    if (seen.has(p.sig)) d.push([seen.get(p.sig), i]);
+    else seen.set(p.sig, i);
+  });
+  return d;
+}
+function render() {
+  const list = $("lineup"),
+    n = state.pages.length,
+    q = quote(state, rates),
+    d = dupes();
+  $("job").textContent = sample ? "Sample job · Pune" : "Local print job";
+  $("add").lastChild.textContent = sample ? "Use my files" : "Add files";
+  $("fileHint").textContent =
+    (sample
+      ? "Try the sample or replace it with your own files. "
+      : "PDF, JPG, PNG or WebP. ") + "Tap a page to rearrange it.";
+  $("undo").disabled = !history.length;
+  $("count").textContent = n + " pages";
+  $("copies").value = state.copies;
+  $("duplicates").hidden = !d.length;
+  $("duplicates").textContent =
+    d.length + " possible duplicate" + (d.length > 1 ? "s" : "");
+  for (let id of ["sides", "binding"])
+    Array.from($(id).children).forEach((b, i) =>
+      b.setAttribute(
+        "aria-pressed",
+        String(
+          id === "sides" ? state.duplex === !!i : state.binding === binding[i],
+        ),
+      ),
+    );
+  $("units").textContent =
+    q.sheets +
+    " sheets · " +
+    q.blank +
+    " blank sides · " +
+    state.copies +
+    (state.copies === 1 ? " copy" : " copies");
+  $("pricing").replaceChildren();
+  for (let [name, num, rate] of [
+    ["B&W", q.mono, rates.mono],
+    ["Colour", q.colour, rates.colour],
+    ["Binding", n ? state.copies : 0, rates[state.binding]],
+  ]) {
+    let row = el(
+      "div",
+      name + " · " + num + " × " + money(rate),
+      "row",
+      $("pricing"),
+    );
+    el("b", money(num * rate), "", row);
+  }
+  $("total").textContent = money(q.sum);
+  $("dockTotal").textContent = money(q.sum) + " · " + n + " pp";
+  for (let id of ["review", "dockReview", "sheets", "range", "apply"])
+    $(id).disabled = !n;
+  list.replaceChildren();
+  if (!n) {
+    let a = el("div", "", "empty", list);
+    el("h3", "Start with a PDF or photo", "", a);
+    el("p", "Up to 30 pages and 25 MB per batch.", "hint", a);
+    button("Choose files", () => $("files").click(), "wide", a);
+    return;
+  }
+  let grid = el("div", "", "", list);
+  grid.id = "tiles";
+  state.pages.forEach((p, i) => {
+    let tile = el("div", "", "tile", grid),
+      b = button("", () => page(i), "thumb", tile);
+    b.setAttribute(
+      "aria-label",
+      "Edit page " + (i + 1) + " of job, " + p.name + ", source page " + p.num,
+    );
+    b.append(show(p));
+    el("span", String(i + 1).padStart(2, "0"), "num", b);
+    if (d.some((x) => x[1] === i)) el("span", "Check repeat", "dup", b);
+    let title = el("span", p.name, "file", tile);
+    title.title = p.name;
+    let ink = button(
+      (p.colour ? "Colour" : "B&W") +
+        " · p" +
+        p.num +
+        (p.front ? " · Front" : ""),
+      () => {
+        modify(i, { colour: !p.colour });
+        $("tiles").children[i].lastChild.focus({ preventScroll: true });
+      },
+      "ink" + (p.colour ? " colour" : ""),
+      tile,
+    );
+    ink.setAttribute(
+      "aria-label",
+      "Page " + (i + 1) + " " + ink.textContent + ", switch ink",
+    );
+  });
+}
+function page(i) {
+  let p = state.pages[i];
+  open("Page " + (i + 1) + " · " + p.name);
+  box.append(show(p, 620));
+  let l = el("label", "Move to position"),
+    sel = el("select", "", "", l);
+  state.pages.forEach((_, j) => sel.add(new Option(j + 1, j, false, j === i)));
+  sel.onchange = () => {
+    let a = [...state.pages];
+    a.splice(i, 1);
+    a.splice(+sel.value, 0, p);
+    change({ pages: a });
+  };
+  let g = el("div", "", "group");
+  button(
+    "Rotate 90°",
+    () => {
+      modify(i, { rotation: (p.rotation + 90) % 360 });
+      page(i);
+    },
+    "",
+    g,
+  );
+  button(
+    p.colour ? "Use B&W" : "Use colour",
+    () => modify(i, { colour: !p.colour }),
+    "",
+    g,
+  );
+  button(
+    "Remove",
+    () => change({ pages: state.pages.filter((_, k) => i !== k) }),
+    "danger",
+    g,
+  );
+  button(
+    p.front ? "Allow either side" : "Start on a fresh sheet",
+    () => modify(i, { front: !p.front }),
+    "wide",
+  );
+}
+$("duplicates").onclick = () => {
+  open("Check repeated pages");
+  el("p", "These source thumbnails match. Keep any repeats you need.", "hint");
+  for (let [a, b] of dupes()) {
+    let g = el("div", "", "sheet");
+    for (let i of [a, b]) {
+      let z = el("div", "Page " + (i + 1), "", g);
+      z.append(show(state.pages[i]));
+    }
+    button(
+      "Remove page " + (b + 1),
+      () => change({ pages: state.pages.filter((_, i) => i !== b) }),
+      "wide",
+    );
+  }
+};
+$("range").onclick = () => {
+  open("Change a page range");
+  let l = el("label", "Current page numbers"),
+    i = el("input", "", "", l);
+  i.placeholder = "1, 3-5";
+  el(
+    "p",
+    "Numbers refer to the lineup before any automatic blank sides.",
+    "hint",
+  );
+  for (let [name, prop] of [
+    ["Colour", { colour: true }],
+    ["B&W", { colour: false }],
+    ["Start each on a new sheet", { front: true }],
+    ["Remove selected pages", null],
+  ]) {
+    button(
+      name,
+      () => {
+        try {
+          let a = parseRange(i.value, state.pages.length);
+          change({
+            pages: state.pages.flatMap((p, j) =>
+              !a.includes(j + 1) ? [p] : prop ? [{ ...p, ...prop }] : [],
+            ),
+          });
+        } catch (e) {
+          err(e);
+        }
+      },
+      "wide",
+    );
+  }
+};
+$("sheets").onclick = () => {
+  open("Sheet preview · One copy");
+  const a = layout(state),
+    k = state.duplex ? 2 : 1;
+  for (let i = 0; i < a.length; i += k) {
+    el("h3", "Sheet " + (1 + i / k));
+    let row = el("div", "", "sheet");
+    a.slice(i, i + k).forEach((p, j) => {
+      let z = el(
+        "div",
+        (j ? "Back" : "Front") +
+          " · " +
+          (p ? "Page " + (state.pages.indexOf(p) + 1) : "Blank"),
+        "",
+        row,
+      );
+      z.append(show(p));
+    });
+  }
+};
+$("undo").onclick = () => {
+  if (history.length) {
+    state = history.pop();
+    render();
+    message("Last change undone.");
+  }
+};
+$("reset").onclick = () => {
+  if (
+    !state.pages.length ||
+    confirm("Clear this job and start with your files?")
+  )
+    start(false);
+};
+$("load").onclick = () => {
+  if (!state.pages.length || confirm("Replace this job with the sample?"))
+    start(true);
+};
+$("sides").onclick = (e) => {
+  if (e.target.tagName === "BUTTON")
+    change({ duplex: e.target.textContent === "Double" });
+};
+Array.from($("binding").children).forEach(
+  (b, i) => (b.onclick = () => change({ binding: binding[i] })),
+);
+$("copies").onchange = (e) => {
+  let v = +e.target.value;
+  if (!Number.isInteger(v) || v < 1 || v > 99) {
+    e.target.value = state.copies;
+    message("Choose 1–99 copies.", true);
+  } else change({ copies: v });
+};
+$("minus").onclick = () => change({ copies: Math.max(1, state.copies - 1) });
+$("plus").onclick = () => change({ copies: Math.min(99, state.copies + 1) });
+$("rates").onclick = () => {
+  open("Shop rates · INR");
+  let fields = {};
+  for (let [k, n] of Object.entries({
+    mono: "B&W per printed side",
+    colour: "Colour per printed side",
+    spiral: "Spiral per copy",
+    staple: "Staple per copy",
+  })) {
+    let a = el("label", n);
+    let i = el("input", "", "", a);
+    i.type = "number";
+    i.min = 0;
+    i.max = 9999;
+    i.step = 0.01;
+    i.required = true;
+    i.value = rates[k];
+    fields[k] = i;
+  }
+  button(
+    "Apply rates",
+    () => {
+      if (Object.values(fields).every((i) => i.reportValidity())) {
+        for (let k in fields) rates[k] = +fields[k].value;
+        modal.close();
+        render();
+      }
+    },
+    "wide primary",
+  );
+};
+$("add").onclick = () => $("files").click();
+$("files").onchange = async (e) => {
+  const files = [...e.target.files];
+  e.target.value = "";
+  if (!files.length) return;
+  if (
+    sample &&
+    history.length &&
+    !confirm("Replace this sample with your files?")
+  )
+    return;
+  await busy("Preparing pages…", async () => {
+    let pages = sample ? [] : [...state.pages],
+      file = Math.max(0, ...pages.map((p) => p.file)),
+      added = 0;
+    if (files.reduce((a, f) => a + f.size, 0) > 25e6)
+      throw Error("Choose files totalling 25 MB or less.");
+    function check(n) {
+      if (pages.length + n > 30)
+        throw Error("This build supports up to 30 pages. Add a smaller set.");
+    }
+    for (let f of files) {
+      file++;
+      $("work").textContent = "Reading " + f.name;
+      check(1);
+      if (/\.pdf$/i.test(f.name)) {
+        const lib = await import("/vendor/pdf.min.mjs");
+        lib.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.mjs";
+        let pdf;
+        try {
+          pdf = await lib.getDocument({
+            data: new Uint8Array(await f.arrayBuffer()),
+            isEvalSupported: false,
+            useSystemFonts: true,
+          }).promise;
+          check(pdf.numPages);
+          for (let n = 1; n <= pdf.numPages; n++) {
+            let page = await pdf.getPage(n),
+              v = page.getViewport({ scale: 1 }),
+              vp = page.getViewport({
+                scale: Math.min(1240 / v.width, 1755 / v.height),
+              });
+            let c = canvas(Math.ceil(vp.width), Math.ceil(vp.height));
+            await page.render({
+              canvasContext: c.getContext("2d"),
+              viewport: vp,
+            }).promise;
+            pages.push(makePage(fit(c), f.name, file, n));
+            page.cleanup();
+            added++;
+          }
+        } catch (e) {
+          if (e.message.includes("30 pages")) throw e;
+          throw Error(
+            "Could not read " + f.name + ". Try an unlocked PDF. " + e.message,
+          );
+        } finally {
+          await pdf?.destroy();
+        }
+      } else {
+        if (!/\.(jpe?g|png|webp)$/i.test(f.name))
+          throw Error("Unsupported format. Choose PDF, JPEG, PNG or WebP.");
+        let bitmap = await createImageBitmap(f);
+        pages.push(makePage(fit(bitmap, 1240, 0, false, 35), f.name, file, 1));
+        bitmap.close();
+        added++;
+      }
+    }
+    if (sample) {
+      start(false);
+      state.pages = pages;
+      render();
+    } else change({ pages });
+    message(
+      added + " pages added in B&W. Check orientation and select colour pages.",
+    );
+  });
+};
+function current() {
+  return {
+    order: state.pages.map((_, i) => i + 1),
+    colour: state.pages.flatMap((p, i) => (p.colour ? [i + 1] : [])),
+    front: state.pages.flatMap((p, i) => (p.front ? [i + 1] : [])),
+    copies: state.copies,
+    duplex: state.duplex,
+    binding: state.binding,
+    rotate: [],
+    questions: [],
+  };
+}
+function quick(text) {
+  let plan = current();
+  if ([marathi, hindi].includes(text)) text = example;
+  for (let c of text
+    .toLowerCase()
+    .split(/[,;\n]/)
+    .map((s) => s.trim())
+    .filter(Boolean)) {
+    let m;
+    if ((m = c.match(/^(\d+) cop(?:y|ies)$/))) plan.copies = Number(m[1]);
+    else if ((m = c.match(/^first (\d+) pages? colou?r$/))) {
+      if (+m[1] > state.pages.length || +m[1] < 1)
+        throw Error("Check the number of colour pages.");
+      plan.colour = plan.order.slice(0, +m[1]);
+    } else if (c === "rest b&w" && /first \d+ pages? colou?r/i.test(text))
+      continue;
+    else if (c === "all b&w") plan.colour = [];
+    else if (/^all colou?r$/.test(c)) plan.colour = [...plan.order];
+    else if (
+      [
+        "duplex",
+        "double-sided",
+        "double sided",
+        "both sides",
+        "back to back",
+      ].includes(c)
+    )
+      plan.duplex = true;
+    else if (["single-sided", "single sided"].includes(c)) plan.duplex = false;
+    else if (["spiral binding", "spiral", "staple", "no binding"].includes(c))
+      plan.binding = c === "no binding" ? "none" : c.split(" ")[0];
+    else if ((m = c.match(/^remove (?:pages? )?([\d-]+)$/))) {
+      let ids = parseRange(m[1], state.pages.length);
+      for (let k of ["colour", "front", "order"])
+        plan[k] = plan[k].filter((i) => !ids.includes(i));
+    } else
+      throw Error(
+        "Unknown quick command “" +
+          c +
+          "”. Use Examples or connect Sarvam for free-form requests.",
+      );
+  }
+  return plan;
+}
+function ticket(s) {
+  let q = quote(s, rates),
+    lines = [
+      "PrintReady · A4 portrait",
+      s.copies +
+        " × " +
+        (s.duplex ? "double-sided, long edge" : "single-sided") +
+        " · " +
+        s.binding +
+        " binding",
+      q.sheets +
+        " sheets total · " +
+        q.colour +
+        " colour · " +
+        q.mono +
+        " B&W · " +
+        q.blank +
+        " blank sides",
+      "Total " + money(q.sum),
+      "One set in PDF. Set printer copies to " +
+        s.copies +
+        ". Keep blank pages.",
+      "PDF side → original",
+    ];
+  layout(s).forEach((p, i) =>
+    lines.push(
+      i +
+        1 +
+        " · " +
+        (p
+          ? (p.colour ? "Colour" : "B&W") +
+            " · " +
+            p.name +
+            " p" +
+            p.num +
+            (p.rotation ? " · " + p.rotation + "°" : "")
+          : "Blank"),
+    ),
+  );
+  return lines.join("\n");
+}
+function proposed(next) {
+  open("Confirm changes");
+  el(
+    "p",
+    "Check source pages and ink before applying. Nothing has been printed.",
+    "hint",
+  );
+  const removed = state.pages.filter(
+    (p) => !next.pages.some((a) => a.id === p.id),
+  );
+  if (removed.length)
+    el(
+      "p",
+      "Will remove " + removed.map((p) => p.name + " p" + p.num).join(", "),
+      "danger",
+    );
+  el("div", ticket(next), "receipt");
+  button(
+    "Apply these changes",
+    () => {
+      commit(next);
+      message("Order applied. Check sheet view before export.");
+    },
+    "primary wide",
+  );
+}
+function mode() {
+  $("mode").textContent =
+    server || key ? "Sarvam connected*" : "Quick commands";
+  if (key || server) $("mode").textContent = "Sarvam mode";
+}
+fetch("/api/status")
+  .then((r) => r.json())
+  .then((d) => {
+    server = !!d.ready;
+    mode();
+  })
+  .catch(() => {});
+$("settings").onclick = () => {
+  open("Sarvam settings");
+  el(
+    "p",
+    "Use Saaras for audio, Sarvam 105B for order planning and Sarvam’s latest TTS model for spoken estimates.",
+  );
+  el(
+    "p",
+    "Only the requested audio, instructions with page numbers and settings, or spoken summary go through the server to Sarvam. No document images or filenames are sent.",
+    "hint",
+  );
+  if (server) {
+    el("p", "Server key configured.");
+    return;
+  }
+  let l = el("label", "Optional Indus API key"),
+    x = el("input", "", "", l);
+  x.type = "password";
+  x.autocomplete = "off";
+  x.placeholder = key ? "Session key active" : "Enter key";
+  el(
+    "p",
+    "The key is held in memory in this tab and sent via the private server for each AI request. It clears on reload. Use only on a trusted deployment.",
+    "hint",
+  );
+  button(
+    "Use session key",
+    () => {
+      if (!x.value.trim()) return;
+      x.type = "password";
+      key = x.value.trim();
+      x.value = "";
+      mode();
+      modal.close();
+      message("Session key set. The next request will test it.");
+    },
+    "primary wide",
+  );
+  button(
+    "Clear key · Use quick commands",
+    () => {
+      key = "";
+      mode();
+      modal.close();
+    },
+    "wide",
+  );
+};
+async function api(route, data) {
+  let r = await fetch("/api/" + route, {
+    method: "POST",
+    headers: {
+      "X-PrintReady": "1",
+      ...(key ? { "X-Sarvam-Key": key } : {}),
+      "Content-Type": route === "listen" ? "audio/wav" : "application/json",
+    },
+    body: route === "listen" ? data : JSON.stringify(data),
+    signal: AbortSignal.timeout(route === "speak" ? 100000 : 75000),
+  });
+  let obj = await r
+    .json()
+    .catch(() => ({ error: "Service unavailable. Try again." }));
+  if (!r.ok || obj.error) throw Error(obj.error || "Try again.");
+  return obj;
+}
+$("guide").onclick = () => {
+  open("Try an order");
+  el(
+    "p",
+    "Tap to insert a preset. Quick mode also accepts comma-separated English commands. Use Sarvam mode for free-form speech and mixed languages.",
+    "hint",
+  );
+  for (let t of [
+    example,
+    marathi,
+    hindi,
+    "All B&W, single-sided, 1 copy, staple",
+    "Remove page 3, double-sided, no binding",
+  ]) {
+    button(
+      t,
+      () => {
+        $("instruction").value = t;
+        modal.close();
+        $("instruction").focus();
+      },
+      "wide",
+    );
+  }
+};
+$("apply").onclick = () =>
+  busy("Checking your order…", async () => {
+    let text = $("instruction").value.trim();
+    if (!text) throw Error("Enter instructions or choose an example.");
+    let plan =
+      key || server
+        ? await api("plan", {
+            text,
+            current: current(),
+            pages: state.pages.map((p, i) => ({
+              id: i + 1,
+              file: p.file,
+              sourcePage: p.num,
+            })),
+          })
+        : quick(text);
+    proposed(apply(state, plan));
+  });
+async function speech(blob) {
+  await busy("Transcribing with Saaras…", async () => {
+    if (blob.size > 12e6) throw Error("Use an audio clip under 12 MB.");
+    let ctx = new OfflineAudioContext(1, 1, 16000),
+      buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+    if (buf.duration > 30) throw Error("Trim your clip to 30 seconds.");
+    let data = buf.getChannelData(0),
+      b = new ArrayBuffer(44 + data.length * 2),
+      v = new DataView(b);
+    function word(i, s) {
+      for (let c of s) v.setUint8(i++, c.charCodeAt(0));
+    }
+    word(0, "RIFF");
+    word(8, "WAVEfmt ");
+    word(36, "data");
+    for (let [i, n] of [
+      [4, b.byteLength - 8],
+      [16, 16],
+      [24, 16000],
+      [28, 32000],
+      [40, b.byteLength - 44],
+    ])
+      v.setUint32(i, n, true);
+    for (let [i, n] of [
+      [20, 1],
+      [22, 1],
+      [32, 2],
+      [34, 16],
+    ])
+      v.setUint16(i, n, true);
+    data.forEach((n, i) =>
+      v.setInt16(44 + i * 2, Math.min(1, Math.max(-1, n)) * 32767, true),
+    );
+    let result = await api("listen", b);
+    $("instruction").value = result.text;
+    message("Check your transcript, then apply the order.");
+  });
+}
+$("audioBtn").onclick = () =>
+  server || key ? $("audio").click() : $("settings").click();
+$("audio").onchange = (e) => {
+  let f = e.target.files[0];
+  e.target.value = "";
+  if (f) speech(f);
+};
+$("record").onclick = async () => {
+  if (rec?.state === "recording") {
+    rec.stop();
+    return;
+  }
+  if (!key && !server) return $("settings").click();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    let data = [];
+    rec = new MediaRecorder(stream);
+    rec.ondataavailable = (e) => data.push(e.data);
+    rec.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      clearTimeout(timer);
+      $("record").textContent = "Record";
+      speech(new Blob(data, { type: rec.mimeType }));
+    };
+    rec.start();
+    $("record").textContent = "Stop";
+    message(
+      "Recording up to 29 seconds. Stopping sends audio for transcription.",
+    );
+    timer = setTimeout(() => rec.stop(), 29000);
+  } catch {
+    stream?.getTracks().forEach((t) => t.stop());
+    message(
+      "Microphone unavailable. Upload a voice note or type instead.",
+      true,
+    );
+  }
+};
+function save(blob, name) {
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 90000);
+}
+async function exportPDF() {
+  let images = [];
+  for (let p of layout(state)) {
+    $("work").textContent =
+      "Preparing side " + (images.length + 1) + " of " + layout(state).length;
+    let c = show(p, 1240),
+      jpg = await new Promise((resolve) =>
+        c.toBlob(resolve, "image/jpeg", 0.95),
+      );
+    if (!jpg) throw Error("Export failed. Try fewer pages.");
+    images.push({
+      width: c.width,
+      height: c.height,
+      data: new Uint8Array(await jpg.arrayBuffer()),
+    });
+    c.width = 0;
+  }
+  save(makePDF(images), "PrintReady-A4.pdf");
+}
+$("review").onclick = $("dockReview").onclick = () => {
+  open("Check the print job");
+  el(
+    "p",
+    "Export creates one flattened A4 set at about 150 dpi. Set copies, sides and binding at the printer. No job is sent automatically.",
+    "hint",
+  );
+  el("div", ticket(state), "receipt");
+  button(
+    "Download print PDF",
+    () => {
+      modal.close();
+      busy("Preparing PDF…", async () => {
+        await exportPDF();
+        message("PDF prepared. Download the job ticket from Review & export.");
+      });
+    },
+    "primary wide",
+  );
+  button(
+    "Save job ticket (.txt)",
+    () =>
+      save(
+        new Blob([ticket(state)], { type: "text/plain" }),
+        "PrintReady-ticket.txt",
+      ),
+    "wide",
+  );
+  button("Preview sheets", () => $("sheets").click(), "wide");
+  if (!server && !key) {
+    el(
+      "p",
+      "For spoken estimates in English, Hindi or Marathi, connect your Indus key in Settings.",
+      "hint",
+    );
+    return;
+  }
+  let label = el("label", "Spoken estimate · AI voice"),
+    lang = el("select", "", "", label);
+  for (const [code, name] of [
+    ["en-IN", "English"],
+    ["hi-IN", "हिन्दी"],
+    ["mr-IN", "मराठी"],
+  ])
+    el("option", name, "", lang).value = code;
+  lang.value = quoteLanguage;
+  let player = el("audio");
+  player.controls = true;
+  player.hidden = true;
+  player.style.width = "100%";
+  let status = el("p", "", "hint");
+  status.setAttribute("role", "status");
+  function clearVoice() {
+    player.pause();
+    player.hidden = true;
+    player.removeAttribute("src");
+    status.textContent = "";
+  }
+  modal.addEventListener("close", clearVoice, { once: true });
+  lang.onchange = () => {
+    quoteLanguage = lang.value;
+    clearVoice();
+  };
+  button(
+    "Read estimate aloud",
+    async (e) => {
+      const b = e.currentTarget;
+      b.disabled = lang.disabled = true;
+      $("error").textContent = "";
+      status.textContent = "Preparing audio…";
+      try {
+        const j = await api("speak", {
+          text: spokenQuote(state, quote(state, rates), lang.value),
+          language: lang.value,
+        });
+        if (!modal.open || !b.isConnected) return;
+        player.src = "data:audio/wav;base64," + j.audio;
+        player.hidden = false;
+        status.textContent = j.warning
+          ? "Check the audio against the written estimate."
+          : "";
+        try {
+          await player.play();
+        } catch {
+          status.textContent = "Tap play to hear your estimate.";
+        }
+      } catch (e) {
+        if (b.isConnected && modal.open) {
+          status.textContent = "";
+          err(e);
+        }
+      } finally {
+        b.disabled = lang.disabled = false;
+      }
+    },
+    "wide",
+  );
+};
+let quoteLanguage = "en-IN";
+start(true);
