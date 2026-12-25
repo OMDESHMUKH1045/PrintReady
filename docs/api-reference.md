@@ -1,0 +1,88 @@
+# API reference
+
+The API serves the PrintReady interface and is not a stable public API. All responses are JSON with `Cache-Control: no-store`.
+
+Every `POST` needs the header `X-PrintReady: 1`. If the server has no `SARVAM_API_KEY`, send a key in `X-Sarvam-Key`.
+
+## `GET /api/status`
+
+Reports whether a server key is set, without revealing it or checking that it works.
+
+```json
+{ "ready": false }
+```
+
+## `POST /api/listen`
+
+Transcribes a voice note with Saaras v4. Send raw WAV bytes, up to 970,000 bytes (about 30 seconds of 16 kHz mono audio).
+
+```sh
+curl -X POST http://127.0.0.1:8787/api/listen \
+  -H "X-PrintReady: 1" -H "Content-Type: audio/wav" \
+  --data-binary @order.wav
+```
+
+```json
+{ "text": "pehle do pages colour mein" }
+```
+
+## `POST /api/plan`
+
+Turns an instruction into a proposed plan with Sarvam 105B.
+
+```json
+{
+  "text": "First 2 pages colour, two copies",
+  "current": {
+    "order": [1, 2, 3],
+    "colour": [],
+    "front": [],
+    "rotate": [],
+    "copies": 1,
+    "duplex": true,
+    "binding": "none",
+    "questions": []
+  },
+  "pages": [{ "id": 1, "file": 1, "sourcePage": 1 }]
+}
+```
+
+`text` can be up to 1,500 characters and the whole body up to 12,000. The response has the same shape as `current`:
+
+| Field       | Meaning                                               |
+| ----------- | ----------------------------------------------------- |
+| `order`     | Pages to keep, in order. A missing page is removed    |
+| `colour`    | Pages printed in colour. All others are B&W           |
+| `front`     | Pages that must start on a fresh sheet                |
+| `rotate`    | Pages to turn 90° clockwise                           |
+| `copies`    | 1 to 99                                               |
+| `duplex`    | `true` for double-sided                               |
+| `binding`   | `none`, `staple` or `spiral`                          |
+| `questions` | Anything unclear. If present, the plan is not applied |
+
+The server returns the model's JSON as received. Callers must validate it, as the app does with `apply()`.
+
+## `POST /api/speak`
+
+Reads text aloud with Sarvam's latest TTS model. `language` is `en-IN` (default), `hi-IN` or `mr-IN`. `text` can be up to 500 characters.
+
+```json
+{ "text": "2 copies on 6 sheets.", "language": "en-IN" }
+```
+
+```json
+{ "audio": "<base64 WAV>", "warning": false }
+```
+
+## Errors
+
+Errors have the form `{ "error": "What to do next." }`. The local server may return a 413 with no body.
+
+| Status | Cause                                                                |
+| ------ | -------------------------------------------------------------------- |
+| 400    | Unknown route or missing `X-PrintReady` header                       |
+| 401    | No Sarvam key                                                        |
+| 413    | Request body over 1.6 MB                                             |
+| 422    | Invalid text, language or audio, or the TTS request was not accepted |
+| 502    | Sarvam failed, timed out or gave an unusable reply                   |
+| 503    | TTS model or voice not configured                                    |

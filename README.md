@@ -1,34 +1,183 @@
-# PrintReady · Working prototype
+<p align="center">
+  <img src="assets/brand/banner.png" alt="PrintReady. Mixed files and spoken instructions in. A checked print PDF, price and job ticket out." />
+</p>
 
-[![License MIT](https://img.shields.io/badge/license-MIT-155653)](LICENSE) · [Om Deshmukh](https://github.com/OMDESHMUKH1045) · [Third-party notices](THIRD_PARTY_NOTICES)
+<p align="center">
+  <a href="https://github.com/OMDESHMUKH1045/PrintReady/actions/workflows/ci.yml"><img src="https://github.com/OMDESHMUKH1045/PrintReady/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-08675d" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/node-%E2%89%A5%2022.13-08675d" alt="Node.js 22.13 or later" />
+  <img src="https://img.shields.io/badge/status-prototype-ff8951" alt="Status: prototype" />
+</p>
 
-Sarvam Year-End Hackathon · Track 05 · Stop Procrastinating
+<p align="center">
+  <a href="#try-it">Try it</a> ·
+  <a href="#walkthrough">Walkthrough</a> ·
+  <a href="#sarvam-ai">Sarvam AI</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#limitations">Limitations</a> ·
+  <a href="docs/README.md">Documentation</a>
+</p>
 
-Turn mixed files and a customer's print instructions into a checked A4 PDF, price and job ticket at a local print shop.
+PrintReady is a print preparation agent for local Xerox and printing shops in India. It turns a customer's scattered files and plain-language instructions into one print-ready A4 PDF, an itemised price and a job ticket, and asks the operator to confirm before anything changes.
 
-## Run locally
+Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Track 05: Stop Procrastinating.
 
-Use Node.js 24, npm and a modern browser. Run these commands inside the project directory.
+![The PrintReady print desk with a sample job: customer instructions, page lineup, job ticket and a ₹126 estimate](assets/screenshots/print-desk.png)
+
+## The problem
+
+A customer sends two PDFs, a photo of a certificate and a voice note:
+
+> "Bhaiya, pehle do pages colour mein, baaki black and white, double side, do copies aur spiral binding kar dena."
+
+The operator has to interpret the message, put the pages in order, spot the page that was sent twice, work out the blank sides, set up the printer and calculate a price, usually with a queue waiting. A mistake costs paper, money and another conversation.
+
+## What PrintReady does
+
+| At the counter                  | With PrintReady                                                               |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| Files arrive in every format    | PDF, JPG, PNG and WebP become one lineup you can reorder, rotate and trim     |
+| Instructions are informal       | Typed or spoken orders become a structured plan that you confirm              |
+| Pages are sent twice            | Matching pages are flagged side by side                                       |
+| Duplex jobs come out misaligned | Blank sides are added so chosen pages start on a fresh sheet                  |
+| Prices are worked out by hand   | The estimate updates with every change, using your own rates                  |
+| Settings are forgotten          | A job ticket records copies, sides, ink, binding and the source of every page |
+
+The page tools, estimate and export work without an API key. Voice, free-form instructions and spoken estimates need Sarvam access.
+
+**Project status:** working prototype. The Sarvam integrations are built and tested with simulated responses, but **not yet verified against the live API**.
+
+## Try it
+
+You need [Node.js](https://nodejs.org/) 22.13 or later and a modern browser.
 
 ```sh
+git clone https://github.com/OMDESHMUKH1045/PrintReady.git
+cd PrintReady
 npm ci --ignore-scripts --omit=optional
 npm start
 ```
 
-Open http://127.0.0.1:8787. Run `npm test` for offline tests or `npm run check` for formatting, syntax checks, tests and the Worker build. The build needs Bash.
+Open <http://127.0.0.1:8787>. A sample job is ready to use. See the [setup guide](docs/setup.md) for details.
 
-## Try the sample
+## Walkthrough
 
-Apply order, confirm the changes, open the duplicate alert and remove page 6. With the example rates the two spiral-bound sets cost ₹122. Review the sheet preview and export. The PDF contains ONE set. Select two copies, A4, duplex long-edge and keep blank pages at the printer. Check the printer's colour settings. The ticket records the settings and original page references. No printer is controlled automatically.
+This uses the built-in sample and needs no API key.
 
-## Connect Sarvam
+**1. Apply the order.** The sample instruction is already filled in. Select **Apply order**, check the proposed ticket and confirm.
 
-Keep SARVAM_API_KEY in the server environment before starting Node, or enter an Indus key in Settings for the current session. Keep the app private. A shared server key needs authentication and usage limits before public hosting. No key is bundled. The no-key parser supports simple comma-separated commands such as “2 copies, first 2 pages colour, duplex, spiral binding” and the supplied Hindi and Marathi presets.
+<img src="assets/screenshots/confirm-order.png" width="440" alt="Confirm changes dialog listing copies, sheets, ink for each page and a ₹126 total" />
 
-Saaras transcribes audio, Sarvam 105B interprets instructions and Sarvam’s latest TTS model reads quotes. For spoken estimates set SARVAM_TTS_MODEL and the SARVAM_TTS_VOICE_EN, _HI and _MR values privately in the server environment. Choose English, Hindi or Marathi in Review & export. Live API calls require a valid key, connectivity and model access. Check the proposed changes before applying. The server forwards relevant audio, text, job settings and numeric page references to Sarvam. Documents stay in the browser. Refreshing loses the job. Use test data for demos.
+**2. Remove the repeated page.** Open **1 possible duplicate**, compare the pages and remove page 6. The estimate drops from ₹126 to ₹122.
 
-## Limits
+<img src="assets/screenshots/duplicate-check.png" width="440" alt="Two identical pages shown side by side with a button to remove page 6" />
 
-30 pages, 25 MB per import. PDF, PNG, JPEG or WebP. The output is flattened A4 portrait at roughly 150 dpi. It loses searchable text, forms and signatures. Visually check fine print, margins, duplicate suggestions and colours before printing. Rates are examples and can be changed. No WhatsApp integration or print queue yet.
+**3. Check the sheets.** **Sheet view** shows each front and back, including the blank side added at the end.
 
-PDF.js is installed from the lockfile. Generated bundles stay outside Git.
+<img src="assets/screenshots/sheet-preview.png" width="440" alt="Sheet preview showing the front and back of each sheet in one copy" />
+
+**4. Export.** Open **Review & export** to download the PDF and job ticket. The PDF holds one set, so choose two copies at the printer.
+
+<img src="assets/screenshots/review-export.png" width="440" alt="Final review with the job ticket and buttons to download the PDF and save the ticket" />
+
+You can also type short commands such as `All B&W, single-sided, 1 copy, staple`. See the [command list](docs/workflow.md#2-give-instructions).
+
+<details>
+<summary>On a phone</summary>
+<br />
+<img src="assets/screenshots/mobile.png" width="300" alt="PrintReady at phone width with the total and export button fixed at the bottom" />
+</details>
+
+## Sarvam AI
+
+| Product                       | What it does here                                                        |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| **Saaras v4**                 | Transcribes recorded or uploaded voice notes, including mixed languages  |
+| **Sarvam 105B**               | Turns the instruction into page order, colour, sides, copies and binding |
+| **Sarvam's latest TTS model** | Reads the estimate aloud in English, Hindi or Marathi                    |
+
+The model proposes and the operator decides. PrintReady checks every page number and setting in the reply, turns unclear orders into questions, and always calculates the price itself. Read more in [Sarvam integration](docs/sarvam-integration.md).
+
+## How it works
+
+```mermaid
+flowchart LR
+  F[Files] --> L[Page lineup]
+  V[Voice note] --> S[Saaras v4]
+  S --> T[Instruction]
+  K[Typed order] --> T
+  T --> P[Sarvam 105B<br/>or quick commands]
+  P --> C[Validate]
+  L --> C
+  C --> O{Operator<br/>confirms}
+  O --> E[Estimate and<br/>sheet preview]
+  E --> X[A4 PDF and<br/>job ticket]
+  E --> Q[Spoken estimate]
+```
+
+Documents are read, arranged and exported in the browser. A small server delivers the app and passes AI requests to Sarvam. See [Architecture](docs/architecture.md) and [Workflow](docs/workflow.md).
+
+**Built with** HTML, CSS and JavaScript modules, [PDF.js](https://github.com/mozilla/pdf.js), Canvas, Web Audio and Node.js. PDF.js is the only runtime dependency. Tests use Node's test runner and Playwright.
+
+```text
+src/          Interface, core print logic and server
+scripts/      Bundling, local server and checks
+tests/        Unit, server and browser tests
+docs/         Guides and reference
+assets/       Brand graphics and screenshots
+.github/      CI, Dependabot and templates
+```
+
+## Configuration
+
+Everything is optional. To connect Sarvam, copy `.env.example` to `.env`, fill in the values and restart.
+
+| Variable                               | Purpose                                    |
+| -------------------------------------- | ------------------------------------------ |
+| `SARVAM_API_KEY`                       | Enables voice notes and free-form orders   |
+| `SARVAM_TTS_MODEL`                     | TTS model ID for spoken estimates          |
+| `SARVAM_TTS_VOICE_EN`, `_HI` and `_MR` | A voice ID for each language               |
+| `HOST`, `PORT`                         | Local address, `127.0.0.1:8787` by default |
+
+More in [Configuration](docs/configuration.md).
+
+## Tests
+
+```sh
+npm run check                     # lint, unit and server tests, build
+npx playwright install chromium   # first time only
+npm run test:e2e                  # complete orders in a real browser
+```
+
+No test calls Sarvam or uses credits. See [Testing](docs/testing.md) for coverage and gaps.
+
+## Deployment
+
+`npm run build` creates a single server module in `dist/`. There is no public demo. PrintReady has no login or rate limiting, so **do not expose a server that holds an API key**. Read [Deployment](docs/deployment.md) first.
+
+## Privacy
+
+Documents, page images and filenames never leave the browser. Voice notes, instructions, page numbers and settings go to Sarvam only when you use its features. Reloading clears the job. See [Privacy and security](docs/privacy-and-security.md).
+
+## Limitations
+
+- A4 portrait only, up to 30 pages and 25 MB per import.
+- Exported pages are images at about 150 dpi. Searchable text, forms and signatures are lost, so check fine print.
+- Duplicate detection finds matching pages, not re-scans or new photos of a page.
+- PrintReady does not control printers. Copies, duplex, colour and binding are set by hand.
+- The starting rates are examples, and changes last only until reload.
+- Tested in Chromium only. Live Sarvam calls, other browsers and physical printers are untested.
+
+Next steps are on the [roadmap](docs/roadmap.md).
+
+## Contributing and support
+
+See [Contributing](CONTRIBUTING.md), [Support](SUPPORT.md), the [Code of Conduct](CODE_OF_CONDUCT.md) and the [Changelog](CHANGELOG.md). Report vulnerabilities through the [security policy](SECURITY.md).
+
+## Licence and credits
+
+PrintReady is released under the [MIT License](LICENSE). PDF.js and its decoders keep their own licences, listed in [third-party notices](THIRD_PARTY_NOTICES).
+
+Thanks to Sarvam AI for the hackathon, and to Mozilla and the PDF.js contributors. PrintReady is an independent project and is not affiliated with Sarvam AI.
+
+Made by **Om Deshmukh** · [GitHub](https://github.com/OMDESHMUKH1045)

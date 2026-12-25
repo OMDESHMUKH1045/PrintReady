@@ -1,0 +1,26 @@
+# Changelog
+
+Notable changes to PrintReady. The project follows [Semantic Versioning](https://semver.org/). No release has been published yet.
+
+## Unreleased
+
+### Fixed
+
+- PDF import, which failed for every PDF after the PDF.js 6 upgrade.
+- Scanned PDFs that use JBIG2 or JPEG 2000 images, which could not be decoded.
+- `npm start` now reads `.env`, as `.env.example` implied.
+
+### Added
+
+- Content security policy.
+- Tests for PDF import and export, the server and complete browser journeys.
+- CI on Node.js 22 and 24, browser tests and a documentation link check.
+- Documentation, brand graphics, screenshots and community files.
+
+### Changed
+
+- Spoken estimates need `SARVAM_TTS_VOICE_EN`, `SARVAM_TTS_VOICE_HI` and `SARVAM_TTS_VOICE_MR` as well as `SARVAM_TTS_MODEL`.
+
+## 0.2.0: working prototype
+
+The initial import. Mixed PDF and image jobs, page editing, duplicate checks, duplex layout, estimates, PDF and ticket export, quick commands and Sarvam integration code.
