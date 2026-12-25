@@ -1,6 +1,6 @@
 # Sarvam integration
 
-> **Status:** the code for all three integrations is written and tested against simulated responses. It has not yet been run against the live Sarvam API.
+> **Status:** Saaras v4 and Sarvam 105B work with real requests. Spoken estimates have been tested only against simulated responses.
 
 | Product                   | Job in PrintReady                                  | Endpoint              | Timeout |
 | ------------------------- | -------------------------------------------------- | --------------------- | ------- |
@@ -30,10 +30,25 @@ Three safeguards apply to its reply:
 
 The model and voice IDs are private configuration. This repository refers only to "Sarvam's latest TTS model". Set the IDs as described in [Configuration](configuration.md), and do not add them to code, tests, documentation or issues.
 
+## Live results
+
+Checked on 25 December 2026 with small test orders. These are a first check, not an accuracy measurement.
+
+| Check                                                                                               | Result                                                           |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Full Hinglish and Marathi orders, Sarvam 105B                                                       | Both plans correct, in about 5 seconds                           |
+| Eight short orders, three times each: last page, reorder, unsupported work, missing page, off-topic | 24 of 24 as expected after a prompt fix                          |
+| Vague and contradictory orders                                                                      | Returned a question instead of a guess                           |
+| Hindi and English synthetic speech, Saaras v4                                                       | Usable transcripts                                               |
+| Marathi synthetic speech, Saaras v4                                                                 | Not usable. The test voice was robotic, so real speech is needed |
+| Voice note to exported PDF in the browser, Hindi                                                    | Completed with the correct ₹122 total                            |
+
+The first run sometimes marked the wrong page for "start the last page on a new sheet". The prompt now defines the last page.
+
 ## Checks to run with a live key
 
-- [ ] English, Hindi, Marathi and mixed-language voice notes give usable transcripts
-- [ ] Plans follow the instruction and leave other settings unchanged
-- [ ] Unclear or contradictory orders return a question
+- [x] English, Hindi and mixed-language orders give correct plans
+- [x] Unclear or contradictory orders return a question
+- [ ] Real recordings in Hindi, Marathi and English, with shop noise, give usable transcripts
 - [ ] All three voices play and state the correct total
 - [ ] Invalid keys and used-up credits show a clear message

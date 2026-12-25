@@ -45,7 +45,7 @@ The operator has to interpret the message, put the pages in order, spot the page
 
 The page tools, estimate and export work without an API key. Voice, free-form instructions and spoken estimates need Sarvam access.
 
-**Project status:** working prototype. The Sarvam integrations are built and tested with simulated responses, but **not yet verified against the live API**.
+**Project status:** working prototype. Saaras v4 and Sarvam 105B were verified with real requests on 25 December 2026. Spoken estimates are built but **not yet verified live**. See the [live results](docs/sarvam-integration.md#live-results).
 
 ## Try it
 
@@ -167,7 +167,7 @@ Documents, page images and filenames never leave the browser. Voice notes, instr
 - Duplicate detection finds matching pages, not re-scans or new photos of a page.
 - PrintReady does not control printers. Copies, duplex, colour and binding are set by hand.
 - The starting rates are examples, and changes last only until reload.
-- Tested in Chromium only. Live Sarvam calls, other browsers and physical printers are untested.
+- Tested in Chromium only. Live spoken estimates, real customer recordings, other browsers and physical printers are untested.
 
 Next steps are on the [roadmap](docs/roadmap.md).
 

@@ -27,7 +27,7 @@ The browser suite re-imports an exported PDF to prove that it can be read, and f
 
 ## Not covered
 
-- Live Sarvam responses. See the [live checklist](sarvam-integration.md#checks-to-run-with-a-live-key).
+- Live spoken estimates and real recordings. See the [live checklist](sarvam-integration.md#checks-to-run-with-a-live-key).
 - Firefox, Safari and physical phones.
 - Physical printers.
 - Screen readers and a full accessibility audit.

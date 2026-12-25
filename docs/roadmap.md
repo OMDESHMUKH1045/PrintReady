@@ -11,7 +11,8 @@ Each day's work is committed when it is built and tested. Unfinished work moves 
 - [x] Repair PDF import and add browser tests
 - [x] Access code, rate limits and daily cap for hosted AI
 - [x] Cloudflare Workers configuration
-- [ ] Verify all three Sarvam products with real requests
+- [x] Verify Saaras v4 and Sarvam 105B with real requests
+- [ ] Verify spoken estimates with real requests
 - [ ] First live deployment
 
 **26 December: print desk UI**
