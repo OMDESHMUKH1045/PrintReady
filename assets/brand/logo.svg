@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="PrintReady logo">
+  <rect width="64" height="64" rx="14" fill="#142f32" />
+  <g transform="translate(12 12)" fill="none">
+    <path d="M10 13V4h20v9M7 29H3V14h34v15h-4" stroke="#ff915b" stroke-width="3.5" stroke-linejoin="round" />
+    <path d="M10 23h20v13H10z" fill="#fff" />
+    <path d="M14 28h12m-12 4h8" stroke="#173437" stroke-width="2" />
+    <circle cx="30" cy="19" r="1.6" fill="#fff" />
+  </g>
+</svg>
