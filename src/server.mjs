@@ -9,6 +9,17 @@ export default {
     if (req.method === "GET") {
       if (path === "/api/status") return reply({ ready: !!env.SARVAM_API_KEY });
       const key = path === "/" ? "/index.html" : path;
+      if (Object.hasOwn(binaries, key))
+        return new Response(
+          Uint8Array.from(atob(binaries[key]), (c) => c.charCodeAt(0)),
+          {
+            headers: {
+              "Content-Type": "application/wasm",
+              "X-Content-Type-Options": "nosniff",
+              "Cache-Control": "no-cache",
+            },
+          },
+        );
       if (!Object.hasOwn(assets, key))
         return new Response("Missing", { status: 404 });
       return new Response(assets[key], {

@@ -10,11 +10,27 @@ for (const file of ["pdf.min.mjs", "pdf.worker.min.mjs", "LICENSE.txt"]) {
     "utf8",
   );
 }
+// Decoders for scanned PDFs. Binary files travel as base64 inside the bundle.
+const wasm = "node_modules/pdfjs-dist/wasm/";
+const binaries = {};
+for (const file of ["jbig2.wasm", "openjpeg.wasm", "qcms_bg.wasm"])
+  binaries["/vendor/" + file] = fs.readFileSync(wasm + file, "base64");
+for (const file of [
+  "LICENSE_JBIG2",
+  "LICENSE_OPENJPEG",
+  "LICENSE_QCMS",
+  "LICENSE_PDFJS_JBIG2",
+  "LICENSE_PDFJS_OPENJPEG",
+  "LICENSE_PDFJS_QCMS",
+])
+  assets["/vendor/" + file + ".txt"] = fs.readFileSync(wasm + file, "utf8");
 fs.mkdirSync("worker", { recursive: true });
 fs.writeFileSync(
   "worker/index.js",
   "const assets=" +
     JSON.stringify(assets) +
+    ";\nconst binaries=" +
+    JSON.stringify(binaries) +
     ";\n" +
     fs.readFileSync("src/server.mjs", "utf8"),
 );
