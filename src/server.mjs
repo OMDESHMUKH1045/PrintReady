@@ -8,6 +8,7 @@ const csp = [
   "script-src 'self' 'wasm-unsafe-eval'",
   "worker-src 'self'",
   "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: blob:",
   "media-src data: blob:",
   "connect-src 'self'",
@@ -94,13 +95,22 @@ export default {
             (env.PRINTREADY_ACCESS_CODE || "").length >= MIN_CODE_LENGTH,
         });
       }
-      const key = path === "/" ? "/index.html" : path;
+      const key =
+        path === "/"
+          ? "/landing.html"
+          : path === "/desk"
+            ? "/index.html"
+            : path;
       if (Object.hasOwn(binaries, key))
         return new Response(
           Uint8Array.from(atob(binaries[key]), (c) => c.charCodeAt(0)),
           {
             headers: {
-              "Content-Type": "application/wasm",
+              "Content-Type": key.endsWith(".webp")
+                ? "image/webp"
+                : key.endsWith(".ttf")
+                  ? "font/ttf"
+                  : "application/wasm",
               "X-Content-Type-Options": "nosniff",
               "Cache-Control": "no-cache",
             },

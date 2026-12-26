@@ -1,5 +1,15 @@
 import fs from "node:fs";
-const files = ["index.html", "app.mjs", "desk.css", "core.mjs"];
+const files = [
+  "landing.html",
+  "landing.css",
+  "landing.mjs",
+  "print.mjs",
+  "OFL.txt",
+  "index.html",
+  "app.mjs",
+  "desk.css",
+  "core.mjs",
+];
 const assets = Object.fromEntries(
   files.map((f) => ["/" + f, fs.readFileSync("src/" + f, "utf8")]),
 );
@@ -13,6 +23,8 @@ for (const file of ["pdf.min.mjs", "pdf.worker.min.mjs", "LICENSE.txt"]) {
 // Decoders for scanned PDFs. Binary files travel as base64 inside the bundle.
 const wasm = "node_modules/pdfjs-dist/wasm/";
 const binaries = {};
+for (const name of ["pune.webp", "inter-bold.ttf"])
+  binaries["/" + name] = fs.readFileSync("src/" + name, "base64");
 for (const file of ["jbig2.wasm", "openjpeg.wasm", "qcms_bg.wasm"])
   binaries["/vendor/" + file] = fs.readFileSync(wasm + file, "base64");
 for (const file of [

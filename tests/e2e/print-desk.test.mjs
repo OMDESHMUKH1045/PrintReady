@@ -45,7 +45,7 @@ async function desk(t, prepare) {
   page.on("dialog", (d) => d.accept());
   t.after(() => page.close());
   await prepare?.(page);
-  await page.goto(url);
+  await page.goto(url + "/desk");
   await page.locator("#tiles").waitFor();
   return { page, problems };
 }
@@ -374,4 +374,37 @@ test("a protected demo asks for its access code and sends it only as a header", 
   await idle(page);
   assert.deepEqual(codes, [encodeURIComponent("a-test-code ₹")]);
   assert.equal(await page.textContent("#notice"), "Not correct.");
+});
+
+test("landing page carries a confirmed sample through export and into the desk", async (t) => {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  t.after(() => page.close());
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(url);
+  assert.equal(
+    await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+    true,
+  );
+  await press(page, "Keep both");
+  assert.equal(await page.textContent("#ticket .cost"), "₹126");
+  await press(page, "Undo");
+  await press(page, "Remove page 6");
+  assert.equal(await page.textContent("#ticket .cost"), "₹122");
+  await press(page, "मराठी");
+  assert.match(await page.textContent("#phrase"), /दोन प्रती/);
+  const ticket = await download(page, "Save job ticket ↓");
+  assert.match(await readFile(ticket.path, "utf8"), /Total ₹122/);
+  const pdf = await download(page, "Download A4 PDF ↓");
+  assert.match(
+    (await readFile(pdf.path)).toString("latin1"),
+    /\/Type \/Pages \/Count 6 /,
+  );
+  await page.locator("nav .desk").click();
+  await page.locator("#tiles").waitFor();
+  assert.equal(await page.textContent("#total"), "₹122");
+  assert.deepEqual(errors, []);
 });

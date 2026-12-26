@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>PrintReady — One clean print job</title>
+    <meta
+      name="description"
+      content="Organise PDFs and photos, check duplicate pages and quote a print job at your shop."
+    />
+    <link rel="stylesheet" href="/landing.css" />
+  </head>
+  <body id="top">
+    <svg style="position: absolute; width: 0; height: 0" aria-hidden="true">
+      <symbol id="mark" viewBox="0 0 100 100">
+        <path
+          fill="#003c38"
+          d="M0 0H100V100H90a8 8 0 0 0-16 0H58a8 8 0 0 0-16 0H26a8 8 0 0 0-16 0H0V90a8 8 0 0 0 0-16V58a8 8 0 0 0 0-16V26a8 8 0 0 0 0-16Z"
+        />
+        <path
+          fill="#fff7e9"
+          fill-rule="evenodd"
+          d="M16 74V22H32a16 17 0 0 1 0 34H27V74ZM27 33V45H32a5 6 0 0 0 0-12ZM50 74V22H66a16 17 0 0 1 6 33L83 74H70L61 56V74ZM61 33V45H66a5 6 0 0 0 0-12Z"
+        />
+        <path fill="#ff701b" d="M84 64h10v10H84z" />
+      </symbol>
+    </svg>
+    <nav class="wrap">
+      <a class="brand" href="#top"
+        ><svg class="logo" aria-hidden="true"><use href="#mark" /></svg>
+        PrintReady</a
+      ><a href="#sample">Try a sample</a><a href="#how">How it works</a
+      ><a href="#privacy">Privacy</a
+      ><a class="cta desk" href="/desk">Open print desk ↗</a>
+    </nav>
+    <main>
+      <section class="hero split wrap">
+        <div>
+          <div class="tag">For print shops</div>
+          <h1>Messy files.<br />One clean<br />print job</h1>
+          <p class="intro">
+            Turn PDFs, photos and voice notes into a checked PDF and a quote.
+          </p>
+          <div class="row actions">
+            <a class="cta desk" href="/desk">Open print desk ↗</a
+            ><a class="link" href="#sample">Try a sample ↓</a>
+          </div>
+        </div>
+        <div class="art">
+          <img
+            alt="City in Motion, a sample report about Pune"
+            src="/pune.webp"
+          />
+          <div class="slip">
+            <div class="paper">
+              <svg class="logo" aria-hidden="true"><use href="#mark" /></svg
+              ><b>SAMPLE QUOTE</b><br /><br />2 copies<br />Duplex<br />Spiral<strong
+                class="cost"
+                >₹126</strong
+              >
+              <div class="bars"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="dark block" id="sample">
+        <div class="wrap split demo">
+          <div>
+            <div class="tag">Sample order · Pune</div>
+            <h2 id="question">One scan too many?</h2>
+            <p id="result" aria-live="polite">
+              Page 6 matches page 3. Did the customer want both?
+            </p>
+            <div class="decision">
+              <div id="before">
+                <div class="bill">Sample quote <b class="cost">₹126</b></div>
+                <div class="row actions">
+                  <button class="cta" id="remove">Remove page 6</button
+                  ><button class="link" id="keep">Keep both</button>
+                </div>
+              </div>
+              <div id="after" hidden>
+                <div class="row actions">
+                  <a class="cta" href="#output">See the output ↓</a
+                  ><button class="link" id="undo">Undo</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="visual">
+            <div class="compare" id="pair">
+              <div><img id="a" alt="Original observations" />Page 3</div>
+              <div>
+                <img id="b" alt="Repeated observations" />Page 6 · Match
+              </div>
+            </div>
+            <div class="ticket" id="ticket" hidden>
+              <svg class="logo" aria-hidden="true"><use href="#mark" /></svg>
+              <h3>Job ticket</h3>
+              <p id="qty"></p>
+              2 copies · Duplex<br />Spiral binding
+              <div class="bill">Sample quote <b class="cost"></b></div>
+              <div class="bars"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="how" class="wrap block line langs">
+        <div class="tag">Sample instructions</div>
+        <h2 class="dot">Say it your way</h2>
+        <div class="tabs">
+          <button>Hinglish</button><button>हिन्दी</button><button>मराठी</button
+          ><button>English</button>
+        </div>
+        <blockquote id="phrase" aria-live="polite"></blockquote>
+        <div class="settings">
+          <b>→</b><span>2 copies</span><span>Double-sided</span
+          ><span>Spiral binding</span>
+        </div>
+        <div class="row" id="audio">
+          <button id="listen" aria-label="Read example aloud">▶</button
+          ><span id="voice">Listen with your device voice</span>
+        </div>
+      </section>
+      <section class="wrap block split output line" id="output">
+        <div>
+          <div class="tag">Sample output</div>
+          <h2 class="dot">Ready for the counter</h2>
+          <p class="intro" id="description"></p>
+          <div class="row actions">
+            <button id="pdf" class="cta">Download A4 PDF ↓</button
+            ><button class="link" id="txt">Save job ticket ↓</button>
+          </div>
+          <p id="note" role="status"></p>
+        </div>
+        <div class="preview">
+          <img id="first" alt="City in Motion cover" /><img
+            id="second"
+            alt="Page two, Travel patterns"
+          />
+        </div>
+      </section>
+      <section class="wrap split block privacy" id="privacy">
+        <div>
+          <div class="tag">Privacy</div>
+          <h2 class="dot">Where your files go</h2>
+        </div>
+        <div>
+          <details open>
+            <summary>What stays on my device?</summary>
+            <p>
+              PrintReady prepares PDFs and photos in your browser. Document
+              images and filenames stay on this device.
+            </p>
+          </details>
+          <details>
+            <summary>What goes to Sarvam?</summary>
+            <p>
+              The connected desk sends audio, instructions with page settings or
+              a spoken quote script to Sarvam when you use those features. The
+              sample here uses your browser’s speech service.
+            </p>
+          </details>
+          <details>
+            <summary>Can I type instead?</summary>
+            <p>
+              Yes. Open the print desk and choose Examples to try a preset, or
+              enter commands like “2 copies, double-sided”.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <div class="dark end">
+      <div class="block">
+        <h2>Next order?</h2>
+        <a class="cta desk" href="/desk">Open print desk ↗</a>
+      </div>
+      <footer class="wrap">
+        <a class="brand" href="#top"
+          ><svg class="logo" aria-hidden="true"><use href="#mark" /></svg>
+          PrintReady</a
+        ><span>Built with Sarvam AI</span
+        ><a href="https://github.com/OMDESHMUKH1045/PrintReady">GitHub ↗</a
+        ><a href="#top">Back to top ↑</a>
+      </footer>
+    </div>
+    <script type="module" src="/landing.mjs"></script>
+  </body>
+</html>

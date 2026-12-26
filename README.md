@@ -58,7 +58,7 @@ npm ci --ignore-scripts --omit=optional
 npm start
 ```
 
-Open <http://127.0.0.1:8787>. A sample job is ready to use. See the [setup guide](docs/setup.md) for details.
+Open <http://127.0.0.1:8787> to try the sample, compare duplicate pages and download a PDF or ticket. The example phrases use browser speech playback where available. For the walkthrough below, start directly at <http://127.0.0.1:8787/desk>. See the [setup guide](docs/setup.md) for details.
 
 ## Walkthrough
 

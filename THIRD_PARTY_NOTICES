@@ -3,6 +3,9 @@ licences. The build copies the bundled licence texts into the application.
 
 Bundled in the application
 
+  Inter Bold, The Inter Project Authors, SIL Open Font License 1.1
+    Landing page font. Licence served at /OFL.txt
+
   PDF.js 6.5.438, Mozilla and contributors, Apache-2.0
     Reads and renders PDFs in the browser.
     https://github.com/mozilla/pdf.js
