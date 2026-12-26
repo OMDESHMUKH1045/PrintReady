@@ -10,7 +10,9 @@
 </p>
 
 <p align="center">
-  <a href="#try-it">Try it</a> ·
+  <a href="https://printready.omjayantdeshmukh1009.workers.dev/"><strong>Live demo</strong></a> ·
+  <a href="https://printready.omjayantdeshmukh1009.workers.dev/desk"><strong>Open print desk</strong></a> ·
+  <a href="#try-it-locally">Local setup</a> ·
   <a href="#walkthrough">Walkthrough</a> ·
   <a href="#sarvam-ai">Sarvam AI</a> ·
   <a href="#how-it-works">How it works</a> ·
@@ -18,15 +20,29 @@
   <a href="docs/README.md">Documentation</a>
 </p>
 
-PrintReady is a print preparation agent for local Xerox and printing shops in India. It turns a customer's scattered files and plain-language instructions into one print-ready A4 PDF, an itemised price and a job ticket, and asks the operator to confirm before anything changes.
+# PrintReady
 
-Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Track 05: Stop Procrastinating.
+**Messy files. One clean print job.** PrintReady turns PDFs, phone photos and a typed or spoken order into one A4 PDF, an itemised quote and a job ticket for the print shop.
+
+Built for [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon) · Track 05 · **Stop Procrastinating**
+
+An assignment is due tomorrow and the pages are still scattered across your phone. PrintReady helps you finish the part you keep putting off. Arrange the files, catch duplicate scans and confirm which pages need colour before you reach the counter.
+
+## Try the public demo
+
+[Try the Pune sample](https://printready.omjayantdeshmukh1009.workers.dev/#sample) in your browser. **No sign-in, access code or API key required.**
+
+1. Compare pages 3 and 6. Choose **Remove page 6** to see the quote for two spiral-bound copies drop from **₹126 to ₹122**.
+2. Download the sample A4 PDF and job ticket, or choose **Open print desk** to continue with your five-page job.
+3. To start again with all six pages or use your own files, [open a fresh print desk](https://printready.omjayantdeshmukh1009.workers.dev/desk).
+
+The landing page shows sample orders in Hinglish, Hindi, Marathi and English. **Read example aloud** uses your device’s voice. For live Sarvam transcription and free-form orders, open **Settings** in the print desk and enter a private access code or your own Sarvam API key.
 
 ![The PrintReady print desk with a sample job: customer instructions, page lineup, job ticket and a ₹126 estimate](assets/screenshots/print-desk.png)
 
 ## The problem
 
-A customer sends two PDFs, a photo of a certificate and a voice note:
+A customer sends two PDFs, a photo of a certificate and a voice note like this.
 
 > "Bhaiya, pehle do pages colour mein, baaki black and white, double side, do copies aur spiral binding kar dena."
 
@@ -47,7 +63,7 @@ The page tools, estimate and export work without an API key. Voice, free-form in
 
 **Project status:** working prototype. Saaras v4 and Sarvam 105B were verified with real requests on 25 December 2026. Spoken estimates are built but **not yet verified live**. See the [live results](docs/sarvam-integration.md#live-results).
 
-## Try it
+## Try it locally
 
 You need [Node.js](https://nodejs.org/) 22.13 or later and a modern browser.
 
@@ -62,7 +78,7 @@ Open <http://127.0.0.1:8787> to try the sample, compare duplicate pages and down
 
 ## Walkthrough
 
-This uses the built-in sample and needs no API key.
+Start with the [six-page sample](https://printready.omjayantdeshmukh1009.workers.dev/desk) in **Quick commands** mode. This walkthrough uses the sample rates and needs no API key.
 
 **1. Apply the order.** The sample instruction is already filled in. Select **Apply order**, check the proposed ticket and confirm.
 
@@ -95,6 +111,8 @@ You can also type short commands such as `All B&W, single-sided, 1 copy, staple`
 | **Saaras v4**                 | Transcribes recorded or uploaded voice notes, including mixed languages  |
 | **Sarvam 105B**               | Turns the instruction into page order, colour, sides, copies and binding |
 | **Sarvam's latest TTS model** | Reads the estimate aloud in English, Hindi or Marathi                    |
+
+In a six-page order, “baaki do colour” can leave the page numbers unclear. In our phone demo, PrintReady asked which two pages the customer meant before applying any changes. The customer then specified pages 1–2 in black and white, 3–5 in colour and 6 in black and white.
 
 The model proposes and the operator decides. PrintReady checks every page number and setting in the reply, turns unclear orders into questions, and always calculates the price itself. Read more in [Sarvam integration](docs/sarvam-integration.md).
 
@@ -154,7 +172,7 @@ No test calls Sarvam or uses credits. See [Testing](docs/testing.md) for coverag
 
 ## Deployment
 
-`npm run build` creates a single server module in `dist/`. There is no public demo yet. On a hosted server, the Sarvam key works only with an access code, and requests have visitor and daily limits. See [Deployment](docs/deployment.md) for Cloudflare Workers steps.
+`npm run build` creates a single server module in `dist/`. The [public demo](https://printready.omjayantdeshmukh1009.workers.dev/) runs on Cloudflare Workers. On a hosted server, the Sarvam key works only with an access code, and requests have visitor and daily limits. See [Deployment](docs/deployment.md) for Cloudflare Workers steps.
 
 ## Privacy
 
