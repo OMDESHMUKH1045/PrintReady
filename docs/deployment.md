@@ -1,6 +1,6 @@
 # Deployment
 
-> No public deployment exists yet. The Cloudflare setup below has been run locally on Cloudflare's own runtime, not on a live account.
+> The [public demo](https://printready.omjayantdeshmukh1009.workers.dev/) runs on Cloudflare Workers. [Open the print desk](https://printready.omjayantdeshmukh1009.workers.dev/desk) to try the sample without credentials. The steps below are for hosting your own copy.
 
 ## How the Sarvam key is protected
 
