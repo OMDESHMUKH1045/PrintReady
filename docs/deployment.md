@@ -60,6 +60,6 @@ To try the same runtime locally, put test values in `.dev.vars`, which Git ignor
 3. Import a PDF and export it again.
 4. Open `/api/status`. A protected deployment shows `{"ready":false,"locked":true}`.
 5. In a private window, confirm that a wrong access code is refused.
-6. Enter the correct code in **Settings** and try one voice note, one order and one spoken estimate.
+6. Enter the correct code in **Quick commands** under **Customer order** and try one voice note, one order and one spoken estimate.
 
 To roll back, redeploy the previous build. PrintReady stores only the daily request count, so there is no data to migrate.

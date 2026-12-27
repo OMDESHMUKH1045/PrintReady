@@ -47,7 +47,7 @@ Every order opens a **Confirm changes** dialog with the new ticket and any pages
 
 ## 5. Export
 
-**Review & export** produces one flattened A4 set as `PrintReady-A4.pdf`, and a text job ticket. Set the number of copies, duplex mode, colour and binding at the printer. PrintReady does not send jobs to printers.
+**Review & export** asks you to resolve any remaining duplicate pairs. Compare the two prices and select **Keep both** or remove the repeated page. Review then offers **Print quote** for the itemised estimate, one flattened A4 set as `PrintReady-A4.pdf`, and a text job ticket. Set the number of copies, duplex mode, colour and binding at the printer. PrintReady does not send jobs to printers.
 
 ## How the price is calculated
 

@@ -36,9 +36,9 @@ An assignment is due tomorrow and the pages are still scattered across your phon
 2. Download the sample A4 PDF and job ticket, or choose **Open print desk** to continue with your five-page job.
 3. To start again with all six pages or use your own files, [open a fresh print desk](https://printready.omjayantdeshmukh1009.workers.dev/desk).
 
-The landing page shows sample orders in Hinglish, Hindi, Marathi and English. **Read example aloud** uses your device’s voice. For live Sarvam transcription and free-form orders, open **Settings** in the print desk and enter a private access code or your own Sarvam API key.
+The landing page shows sample orders in Hinglish, Hindi, Marathi and English. **Read example aloud** uses your device’s voice. For live Sarvam transcription and free-form orders, open **Quick commands** under **Customer order** and enter a private access code or your own Sarvam API key.
 
-![The PrintReady print desk with a sample job: customer instructions, page lineup, job ticket and a ₹126 estimate](assets/screenshots/print-desk.png)
+![The PrintReady print desk with a sample job: customer order, page lineup and a ₹126 receipt](assets/screenshots/print-desk.png)
 
 ## The problem
 
@@ -80,7 +80,7 @@ Open <http://127.0.0.1:8787> to try the sample, compare duplicate pages and down
 
 Start with the [six-page sample](https://printready.omjayantdeshmukh1009.workers.dev/desk) in **Quick commands** mode. This walkthrough uses the sample rates and needs no API key.
 
-**1. Apply the order.** The sample instruction is already filled in. Select **Apply order**, check the proposed ticket and confirm.
+**1. Apply the order.** The desk opens with the six-page sample order applied. To try a change, edit the instruction. Select **Apply order**, check the proposed ticket and confirm.
 
 <img src="assets/screenshots/confirm-order.png" width="440" alt="Confirm changes dialog listing copies, sheets, ink for each page and a ₹126 total" />
 
@@ -92,7 +92,7 @@ Start with the [six-page sample](https://printready.omjayantdeshmukh1009.workers
 
 <img src="assets/screenshots/sheet-preview.png" width="440" alt="Sheet preview showing the front and back of each sheet in one copy" />
 
-**4. Export.** Open **Review & export** to download the PDF and job ticket. The PDF holds one set, so choose two copies at the printer.
+**4. Export.** Open **Review & export** to download the PDF and job ticket. The PDF holds one set, so choose two copies at the printer. **Print quote** opens a separate printable estimate with your shop details.
 
 <img src="assets/screenshots/review-export.png" width="440" alt="Final review with the job ticket and buttons to download the PDF and save the ticket" />
 
@@ -184,7 +184,7 @@ Documents, page images and filenames never leave the browser. Voice notes, instr
 - Exported pages are images at about 150 dpi. Searchable text, forms and signatures are lost, so check fine print.
 - Duplicate detection finds matching pages, not re-scans or new photos of a page.
 - PrintReady does not control printers. Copies, duplex, colour and binding are set by hand.
-- The starting rates are examples, and changes last only until reload.
+- The starting rates are examples. **Shop settings** saves rates, shop details and a receipt footer in this browser when local storage is available.
 - Tested in Chromium only. Live spoken estimates, real customer recordings, other browsers and physical printers are untested.
 
 Next steps are on the [roadmap](docs/roadmap.md).

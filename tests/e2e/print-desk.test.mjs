@@ -168,9 +168,11 @@ test("mixed files import together, then rotate, reorder and undo", async (t) => 
   await press(page, "Rotate 90°");
   await press(page, "Close");
   await page.locator("#review").click();
+  await press(page, "Keep both");
   assert.match(await page.textContent(".receipt"), /b\.jpg p1 · 90°/);
   await press(page, "Close");
 
+  await press(page, "Undo"); // Undo the decision to keep the duplicate.
   await press(page, "Undo");
   await press(page, "Undo");
   assert.deepEqual(await names(), ["a.pdf", "a.pdf", "b.jpg"]);
@@ -221,11 +223,22 @@ test("quick commands cover presets and reject free-form text", async (t) => {
 
 test("edited rates update the estimate", async (t) => {
   const { page } = await desk(t);
-  await press(page, "Edit rates");
+  assert.equal(await page.getByText("Edit rates").count(), 0);
+  await press(page, "Shop settings");
+  await page.getByLabel("Shop name").fill("Campus Prints");
+  await press(page, "← Back to desk");
+  await press(page, "Keep editing");
   await page.getByLabel("B&W per printed side").fill("1.5");
-  await press(page, "Apply rates");
-  // One colour page at ₹10 and five B&W pages at ₹1.50.
-  assert.equal(await page.textContent("#total"), "₹17.5");
+  await press(page, "Save changes");
+  // Four colour sides, eight mono sides and two spiral bindings.
+  assert.equal(await page.textContent("#total"), "₹122");
+  await page.reload();
+  await page.locator("#tiles").waitFor();
+  assert.equal(await page.textContent("#total"), "₹122");
+  assert.equal(await page.textContent("#shopName"), "Campus Prints");
+  await page.emulateMedia({ media: "print" });
+  assert.ok(await page.locator("#slip").isVisible());
+  assert.ok(await page.locator(".left").isHidden());
 });
 
 test("Sarvam mode shares no filenames and applies nothing without approval", async (t) => {
@@ -338,6 +351,7 @@ test("voice notes are sent as 16 kHz mono WAV and estimates can be spoken", asyn
   }
 
   await page.locator("#review").click();
+  await press(page, "Keep both");
   await page.getByLabel("Spoken estimate").selectOption("mr-IN");
   await press(page, "Read estimate aloud");
   await page.locator("#body audio").waitFor();
@@ -366,7 +380,7 @@ test("a protected demo asks for its access code and sends it only as a header", 
   await press(page, "Apply these changes");
   assert.equal(await page.textContent("#total"), "₹126");
 
-  await press(page, "Settings");
+  await press(page, "Quick commands");
   await page.getByLabel("Demo access code").fill("a-test-code ₹");
   await press(page, "Use access code");
   assert.equal(await page.textContent("#mode"), "Sarvam mode");
@@ -407,4 +421,31 @@ test("landing page carries a confirmed sample through export and into the desk",
   await page.locator("#tiles").waitFor();
   assert.equal(await page.textContent("#total"), "₹122");
   assert.deepEqual(errors, []);
+});
+
+test("mobile checkout compares prices, resumes review and honours the landing decision", async (t) => {
+  const { page, problems } = await desk(t);
+  await page.setViewportSize({ width: 360, height: 720 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  assert.equal(
+    await page.locator(".hero h1").evaluate((n) => getComputedStyle(n).color),
+    "rgb(255, 255, 255)",
+  );
+  await page.locator("#dockReview").click();
+  assert.match(await page.textContent("#body"), /₹126.*₹122/);
+  await press(page, "Remove page 6");
+  assert.equal(await page.textContent("#title"), "Review order");
+  assert.equal(
+    await page.locator("dialog").evaluate((n) => getComputedStyle(n).color),
+    "rgb(245, 250, 248)",
+  );
+  assert.match(await page.textContent(".summary"), /₹122/);
+  await press(page, "Close");
+  await press(page, "Undo");
+  assert.equal(await page.textContent("#total"), "₹126");
+  await page.goto(url + "/desk?sample=keep");
+  await page.locator("#dockReview").click();
+  assert.equal(await page.textContent("#title"), "Review order");
+  assert.match(await page.textContent(".summary"), /₹126/);
+  assert.deepEqual(problems, []);
 });

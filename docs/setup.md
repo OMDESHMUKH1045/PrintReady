@@ -30,4 +30,4 @@ Without a key, PrintReady runs in **Quick commands** mode: typed commands, the s
 2. Set `SARVAM_API_KEY`.
 3. Restart `npm start`. The label above the instruction box changes to **Sarvam mode**.
 
-You can also paste a key into **Settings** for one browser session. See [Configuration](configuration.md) for spoken estimates and all other options.
+You can also paste a key into **Quick commands** under **Customer order** for one browser session. See [Configuration](configuration.md) for spoken estimates and all other options.

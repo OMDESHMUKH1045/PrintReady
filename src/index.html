@@ -42,27 +42,44 @@
           >Print<span>Ready</span></strong
         >
         <div class="group">
-          <button id="settings" class="ghost" data-icon="gear">Settings</button
+          <button
+            id="shop"
+            class="ghost"
+            aria-label="Shop settings"
+            data-icon="gear"
+          >
+            <span>Shop settings</span></button
           ><button id="reset" class="ghost" data-icon="new">New job</button>
         </div>
       </div>
     </header>
-    <main class="wrap">
-      <noscript>This print desk needs JavaScript enabled.</noscript>
-      <div class="row title">
-        <div>
-          <div class="label" id="job">Sample job · Pune</div>
-          <h1>Print desk</h1>
-        </div>
-        <button id="load" class="flat" data-icon="reset">Reload sample</button>
+    <section class="hero" id="banner">
+      <div class="wrap">
+        <div class="label" id="job"></div>
+        <h1>Print desk<b>.</b></h1>
+        <p id="lead"></p>
+        <div class="art" id="heroArt" aria-hidden="true"></div>
       </div>
+    </section>
+    <main class="wrap" id="desk">
+      <noscript>This print desk needs JavaScript enabled.</noscript>
       <div class="grid">
         <div class="left">
           <section class="order">
             <div class="row">
-              <h2>Customer instructions</h2>
-              <span class="small" id="mode">Quick commands</span>
+              <h2>Customer order</h2>
+              <button
+                class="flat"
+                id="settings"
+                data-icon="gear"
+                title="Sarvam settings"
+              >
+                <span id="mode">Quick commands</span>
+              </button>
             </div>
+            <button id="visual" class="flat" data-icon="play">
+              Play sample order
+            </button>
             <label for="instruction" class="sr">Type the print order</label>
             <textarea
               rows="2"
@@ -91,7 +108,7 @@
           <section class="pages">
             <div class="row">
               <div>
-                <h2>Page lineup <span class="small" id="count"></span></h2>
+                <h2>Pages <span class="small" id="count"></span></h2>
               </div>
               <div class="group">
                 <button class="flat" id="undo" data-icon="undo" disabled>
@@ -110,7 +127,9 @@
               PDF, JPG, PNG or WebP · Tap a page to move, rotate or remove it.
             </p>
             <div class="group tools">
-              <button id="range">Page ranges</button
+              <button id="load" class="flat" data-icon="reset">
+                Reload sample</button
+              ><button id="range">Page ranges</button
               ><button id="duplicates" hidden></button
               ><button class="flat" id="sheets">Sheet view</button>
             </div>
@@ -121,10 +140,32 @@
             </div>
           </section>
         </div>
-        <aside>
+        <aside id="rail">
+          <div class="slot" aria-hidden="true"><div></div></div>
+          <div class="slip" id="slip">
+            <h2 id="shopName"></h2>
+            <p id="contact"></p>
+            <p class="label" id="quoteLabel"></p>
+            <div class="rule"></div>
+            <div id="pricing"></div>
+            <div class="rule"></div>
+            <div class="row total">
+              <b>Estimated total</b><strong id="total">₹0</strong>
+            </div>
+            <p id="units"></p>
+            <p id="sideInfo"></p>
+            <div class="rule"></div>
+            <p id="foot"></p>
+          </div>
+          <button class="flat" id="printQuote" data-icon="printer">
+            Print quote
+          </button>
+          <button class="primary wide" id="review">
+            Review &amp; export →
+          </button>
           <section class="ticket">
             <div class="row">
-              <h2>Job ticket</h2>
+              <h2>Print options</h2>
               <span class="label">A4</span>
             </div>
             <div class="row copies">
@@ -150,22 +191,6 @@
               <button>None</button><button>Staple</button
               ><button>Spiral</button>
             </div>
-            <div class="cut"></div>
-            <div class="row">
-              <h2>Estimate</h2>
-              <button class="flat" id="rates">Edit rates</button>
-            </div>
-            <div class="small" id="units"></div>
-            <div id="pricing"></div>
-            <div class="row total">
-              <b>Total</b><strong id="total">₹0</strong>
-            </div>
-            <button class="primary wide" id="review" data-icon="eye">
-              Review & export
-            </button>
-            <p class="hint">
-              Editable sample rates in INR. Blank sides are free.
-            </p>
           </section>
           <div class="privacy" data-icon="lock">
             Page preparation runs on your device. Documents stay in this
@@ -174,13 +199,37 @@
         </aside>
       </div>
     </main>
+    <section id="prefs" hidden>
+      <button class="flat" id="back">← Back to desk</button>
+      <h1>Shop settings</h1>
+      <form id="shopForm">
+        <h2>Quotation details</h2>
+        <label
+          >Shop name<input name="shopName" maxlength="65" required
+        /></label>
+        <label>Address or phone<input name="contact" maxlength="65" /></label>
+        <label>Footer message<input name="foot" maxlength="65" /></label>
+        <div class="rule"></div>
+        <h2>Rates in rupees</h2>
+        <div id="fields"></div>
+        <p class="hint">
+          Blank sides are free. Shop details and rates are saved in this browser
+          when storage is available.
+        </p>
+        <div class="group">
+          <button class="primary">Save changes</button
+          ><button type="button" id="defaults">Use sample rates</button>
+        </div>
+      </form>
+    </section>
     <div class="dock row">
-      <strong id="dockTotal"></strong
+      <button id="jump" class="flat">
+        <strong id="dockTotal"></strong>Quote ↕</button
       ><button class="primary" id="dockReview">Review & export →</button>
     </div>
     <dialog id="modal" aria-labelledby="title">
       <form method="dialog" class="row">
-        <h2 id="title"></h2>
+        <h2 id="title" tabindex="-1"></h2>
         <button aria-label="Close" class="flat">✕</button>
       </form>
       <div id="body"></div>

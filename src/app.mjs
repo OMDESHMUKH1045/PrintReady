@@ -22,6 +22,8 @@ const $ = (id) => document.getElementById(id),
   box = $("body"),
   modal = $("modal");
 const icons = {
+  play: "M7 4l12 8-12 8z",
+  printer: "M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1",
   gear: "M3 6h7m4 0h7M3 12h2m4 0h12M3 18h11m4 0h3M10 4v4m-5 2v4m9 2v4",
   new: "M12 4v16M4 12h16",
   reset: "M4 4v6h6M4 10a8 8 0 1 1 1 6",
@@ -69,6 +71,7 @@ function open(title) {
   $("error").textContent = "";
   $("title").textContent = title;
   if (!modal.open) modal.showModal();
+  $("title").focus({ preventScroll: true });
   modal.scrollTop = 0;
 }
 function message(s, bad = false) {
@@ -107,6 +110,17 @@ function start(useSample) {
   sample = useSample;
   if (sample) {
     state.pages = samplePages();
+    state = apply(state, quick(example));
+    if (!$("heroArt").children.length) {
+      for (const i of [1, 4, 0])
+        $("heroArt").append(show({ ...state.pages[i], colour: true }));
+      const wave = el("span", "", "wave", $("heroArt"));
+      for (let i = 0; i < 20; i++)
+        el("i", "", "", wave).style.height =
+          Math.round(
+            5 + 18 * Math.abs(Math.sin(i * 1.7) * Math.sin(i * 0.43 + 1)),
+          ) + "px";
+    }
   }
   $("instruction").value = sample ? example : "";
   message("");
@@ -117,7 +131,18 @@ function commit(next) {
   if (history.length > 20) history.shift();
   state = next;
   modal.close();
+  const tiles = $("tiles");
+  const index = tiles
+    ? [...tiles.children].indexOf(document.activeElement?.closest(".tile"))
+    : -1;
   render();
+  if (index >= 0) {
+    const target =
+      $("tiles")?.children[
+        Math.min(index, state.pages.length - 1)
+      ]?.querySelector(".thumb") || $("add");
+    target.focus({ preventScroll: true });
+  }
   message("");
 }
 function change(values) {
@@ -132,8 +157,14 @@ function dupes() {
   let seen = new Map(),
     d = [];
   state.pages.forEach((p, i) => {
-    if (seen.has(p.sig)) d.push([seen.get(p.sig), i]);
-    else seen.set(p.sig, i);
+    if (seen.has(p.sig)) {
+      const first = seen.get(p.sig);
+      if (
+        !state.kept?.includes(p.id) ||
+        !state.kept.includes(state.pages[first].id)
+      )
+        d.push([first, i]);
+    } else seen.set(p.sig, i);
   });
   return d;
 }
@@ -143,13 +174,19 @@ function render() {
     q = quote(state, rates),
     d = dupes();
   $("job").textContent = sample ? "Sample job · Pune" : "Local print job";
+  $("lead").textContent = sample
+    ? "Try the sample or start with your own files."
+    : "Check the pages, set print options and review your quote.";
+  $("visual").hidden = !sample;
+  $("minus").disabled = state.copies <= 1;
+  $("plus").disabled = state.copies >= 99;
   $("add").lastChild.textContent = sample ? "Use my files" : "Add files";
   $("fileHint").textContent =
     (sample
       ? "Try the sample or replace it with your own files. "
       : "PDF, JPG, PNG or WebP. ") + "Tap a page to rearrange it.";
   $("undo").disabled = !history.length;
-  $("count").textContent = n + " pages";
+  $("count").textContent = "· " + n;
   $("copies").value = state.copies;
   $("duplicates").hidden = !d.length;
   $("duplicates").textContent =
@@ -163,30 +200,44 @@ function render() {
         ),
       ),
     );
-  $("units").textContent =
-    q.sheets +
-    " sheets · " +
-    q.blank +
-    " blank sides · " +
-    state.copies +
-    (state.copies === 1 ? " copy" : " copies");
+  $("shopName").textContent = shop.shopName;
+  $("contact").textContent = shop.contact;
+  $("foot").textContent = shop.foot;
+  $("quoteLabel").textContent =
+    "Quotation · " +
+    (sample ? "Sample" : new Date().toLocaleDateString("en-IN"));
+  $("units").textContent = [
+    q.sheets + (q.sheets === 1 ? " sheet" : " sheets"),
+    q.blank + (q.blank === 1 ? " blank side" : " blank sides"),
+    state.copies + (state.copies === 1 ? " copy" : " copies"),
+  ].join(" · ");
+  $("sideInfo").textContent = state.duplex ? "Double-sided" : "Single-sided";
   $("pricing").replaceChildren();
-  for (let [name, num, rate] of [
-    ["B&W", q.mono, rates.mono],
+  for (const [name, count, rate] of [
     ["Colour", q.colour, rates.colour],
-    ["Binding", n ? state.copies : 0, rates[state.binding]],
+    ["B&W", q.mono, rates.mono],
+    [
+      state.binding === "spiral" ? "Spiral" : "Staple",
+      n && state.binding !== "none" ? state.copies : 0,
+      rates[state.binding],
+    ],
   ]) {
-    let row = el(
-      "div",
-      name + " · " + num + " × " + money(rate),
-      "row",
-      $("pricing"),
-    );
-    el("b", money(num * rate), "", row);
+    if (!count) continue;
+    const row = el("div", "", "row", $("pricing"));
+    const label = el("span", name + " ", "", row);
+    el("small", count + " × " + money(rate), "", label);
+    el("b", money(count * rate), "", row);
   }
   $("total").textContent = money(q.sum);
-  $("dockTotal").textContent = money(q.sum) + " · " + n + " pp";
-  for (let id of ["review", "dockReview", "sheets", "range", "apply"])
+  $("dockTotal").textContent = money(q.sum);
+  for (const id of [
+    "review",
+    "dockReview",
+    "printQuote",
+    "sheets",
+    "range",
+    "apply",
+  ])
     $(id).disabled = !n;
   list.replaceChildren();
   if (!n) {
@@ -269,22 +320,62 @@ function page(i) {
     "wide",
   );
 }
-$("duplicates").onclick = () => {
-  open("Check repeated pages");
-  el("p", "These source thumbnails match. Keep any repeats you need.", "hint");
-  for (let [a, b] of dupes()) {
-    let g = el("div", "", "sheet");
-    for (let i of [a, b]) {
-      let z = el("div", "Page " + (i + 1), "", g);
-      z.append(show(state.pages[i]));
-    }
-    button(
-      "Remove page " + (b + 1),
-      () => change({ pages: state.pages.filter((_, i) => i !== b) }),
-      "wide",
+function compare(resume = false) {
+  const [[a, b]] = dupes();
+  const pages = state.pages.filter((_, i) => i !== b);
+  const after = quote({ ...state, pages }, rates);
+  open("Keep both pages?");
+  el(
+    "p",
+    "These scans look alike. Keep both for " +
+      money(quote(state, rates).sum) +
+      " or remove page " +
+      (b + 1) +
+      " for " +
+      money(after.sum) +
+      ".",
+  );
+  const pair = el("div", "", "sheet");
+  for (const i of [a, b]) {
+    const p = state.pages[i];
+    const side = el(
+      "div",
+      "Page " + (i + 1) + " · " + (p.colour ? "Colour" : "B&W"),
+      "",
+      pair,
     );
+    side.append(show(p));
   }
-};
+  const resolve = (values) => {
+    change(values);
+    if (dupes().length) compare(resume);
+    else if (resume) review();
+    else $("undo").focus({ preventScroll: true });
+  };
+  const actions = el("div", "", "group choices");
+  button(
+    "Keep both",
+    () =>
+      resolve({
+        kept: [
+          ...new Set([
+            ...(state.kept || []),
+            state.pages[a].id,
+            state.pages[b].id,
+          ]),
+        ],
+      }),
+    "",
+    actions,
+  );
+  button(
+    "Remove page " + (b + 1),
+    () => resolve({ pages }),
+    "primary",
+    actions,
+  );
+}
+$("duplicates").onclick = () => compare();
 $("range").onclick = () => {
   open("Change a page range");
   let l = el("label", "Current page numbers"),
@@ -373,36 +464,134 @@ $("copies").onchange = (e) => {
 };
 $("minus").onclick = () => change({ copies: Math.max(1, state.copies - 1) });
 $("plus").onclick = () => change({ copies: Math.min(99, state.copies + 1) });
-$("rates").onclick = () => {
-  open("Shop rates · INR");
-  let fields = {};
-  for (let [k, n] of Object.entries({
-    mono: "B&W per printed side",
-    colour: "Colour per printed side",
-    spiral: "Spiral per copy",
-    staple: "Staple per copy",
-  })) {
-    let a = el("label", n);
-    let i = el("input", "", "", a);
-    i.type = "number";
-    i.min = 0;
-    i.max = 9999;
-    i.step = 0.01;
-    i.required = true;
-    i.value = rates[k];
-    fields[k] = i;
+const shop = {
+  shopName: "Pune Print House",
+  contact: "Pune · Maharashtra",
+  foot: "Please check your order before printing.",
+};
+const storeName = "printready.shop.v1";
+const form = $("shopForm");
+const rateLabels = {
+  mono: "B&W per printed side",
+  colour: "Colour per printed side",
+  spiral: "Spiral per copy",
+  staple: "Staple per copy",
+};
+for (const [name, label] of Object.entries(rateLabels)) {
+  const field = el("input", "", "", el("label", label, "", $("fields")));
+  Object.assign(field, {
+    name,
+    type: "number",
+    min: 0,
+    max: 9999,
+    step: 0.01,
+    required: true,
+  });
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(storeName));
+  for (const k of Object.keys(shop)) {
+    const v = saved?.[k];
+    if (typeof v === "string" && (k !== "shopName" || v.trim()))
+      shop[k] = v.trim().slice(0, 65);
   }
+  for (const k of Object.keys(rateLabels)) {
+    const v = saved?.[k];
+    if (Number.isFinite(v) && v >= 0 && v <= 9999)
+      rates[k] = Math.round(v * 100) / 100;
+  }
+} catch {
+  /* Storage may be unavailable in a private tab. */
+}
+let previousScroll = 0;
+function shopView(active) {
+  for (const id of ["banner", "desk"]) $(id).hidden = active;
+  $("prefs").hidden = !active;
+  document.querySelector(".dock").hidden = active;
+  $("shop").disabled = $("reset").disabled = active;
+  if (active) previousScroll = window.scrollY;
+  window.scrollTo(0, active ? 0 : previousScroll);
+  $(active ? "back" : "shop").focus({ preventScroll: true });
+}
+const shopKeys = [...Object.keys(shop), ...Object.keys(rateLabels)];
+const currentValue = (k) => String(shop[k] ?? rates[k]);
+$("shop").onclick = () => {
+  for (const k of shopKeys) form.elements[k].value = currentValue(k);
+  form.elements.shopName.setCustomValidity("");
+  shopView(true);
+};
+$("defaults").onclick = () => {
+  for (const k of Object.keys(rateLabels))
+    form.elements[k].value = defaultRates()[k];
+};
+$("back").onclick = () => {
+  if (!shopKeys.some((k) => form.elements[k].value !== currentValue(k)))
+    return shopView(false);
+  open("Discard unsaved changes?");
+  el("p", "Your shop details and rates have not been saved.");
+  const actions = el("div", "", "group choices");
+  button("Keep editing", () => modal.close(), "", actions);
   button(
-    "Apply rates",
+    "Discard changes",
     () => {
-      if (Object.values(fields).every((i) => i.reportValidity())) {
-        for (let k in fields) rates[k] = +fields[k].value;
-        modal.close();
-        render();
-      }
+      modal.close();
+      shopView(false);
     },
-    "wide primary",
+    "primary",
+    actions,
   );
+};
+form.elements.shopName.oninput = (e) => e.target.setCustomValidity("");
+form.onsubmit = (e) => {
+  e.preventDefault();
+  const field = form.elements.shopName;
+  if (!field.value.trim()) {
+    field.setCustomValidity("Enter a shop name.");
+    field.reportValidity();
+    return;
+  }
+  for (const k of Object.keys(shop)) shop[k] = form.elements[k].value.trim();
+  for (const k of Object.keys(rateLabels)) rates[k] = +form.elements[k].value;
+  let saved = true;
+  try {
+    localStorage.setItem(storeName, JSON.stringify({ ...shop, ...rates }));
+  } catch {
+    saved = false;
+  }
+  render();
+  shopView(false);
+  message(
+    saved ? "Shop settings saved." : "Settings apply until this tab closes.",
+  );
+};
+function printQuote() {
+  modal.close();
+  window.print();
+}
+$("printQuote").onclick = printQuote;
+$("jump").onclick = () => {
+  $("rail").scrollIntoView();
+  $("printQuote").focus({ preventScroll: true });
+};
+$("visual").onclick = () => {
+  open("Sample order");
+  el(
+    "p",
+    "“Pehle do pages colour mein, baaki black and white, double side, do copies aur spiral binding.”",
+  );
+  const preview = el("div", "", "demoPages");
+  const job = samplePages();
+  for (let i = 0; i < job.length; i++) {
+    const side = el("div", i < 2 ? "Colour" : "B&W", "", preview);
+    side.style.animationDelay = i * 0.25 + "s";
+    side.prepend(show({ ...job[i], colour: i < 2 }, 160));
+  }
+  el(
+    "p",
+    "Two double-sided copies with spiral binding. Pages 3 and 6 look alike. Compare them before printing.",
+    "hint",
+  );
+  button("Back to order", () => modal.close(), "primary wide");
 };
 $("add").onclick = () => $("files").click();
 $("files").onchange = async (e) => {
@@ -480,7 +669,9 @@ $("files").onchange = async (e) => {
       render();
     } else change({ pages });
     message(
-      added + " pages added in B&W. Check orientation and select colour pages.",
+      added +
+        (added === 1 ? " page" : " pages") +
+        " added in B&W. Check orientation and select colour pages.",
     );
   });
 };
@@ -706,7 +897,7 @@ $("apply").onclick = () =>
           })),
         })
       : quick(text);
-    proposed(apply(state, plan));
+    proposed({ ...apply(state, plan), kept: state.kept });
   });
 async function speech(blob) {
   await busy("Transcribing with Saaras…", async () => {
@@ -785,14 +976,47 @@ $("record").onclick = async () => {
     );
   }
 };
-$("review").onclick = $("dockReview").onclick = () => {
-  open("Check the print job");
+$("review").onclick = $("dockReview").onclick = review;
+function review() {
+  if (dupes().length) return compare(true);
+  const q = quote(state, rates);
+  open("Review order");
+  el("span", "READY TO PRINT", "stamp", el("div", "", "center"));
+  const summary = el("div", "", "summary");
+  el(
+    "h3",
+    money(q.sum) + " · " + q.sheets + (q.sheets === 1 ? " sheet" : " sheets"),
+    "",
+    summary,
+  );
   el(
     "p",
-    "Export creates one flattened A4 set at about 150 dpi. Set copies, sides and binding at the printer. No job is sent automatically.",
-    "hint",
+    [
+      state.pages.length +
+        (state.pages.length === 1 ? " page" : " pages") +
+        " per copy",
+      "A4 portrait",
+      state.copies + (state.copies === 1 ? " copy" : " copies"),
+      state.duplex ? "Double-sided" : "Single-sided",
+      state.binding === "none" ? "No binding" : state.binding + " binding",
+    ].join(" · "),
+    "",
+    summary,
   );
-  el("div", ticket(state), "receipt");
+  el(
+    "p",
+    "The PDF contains one A4 set. Choose " +
+      state.copies +
+      (state.copies === 1 ? " copy" : " copies") +
+      " and " +
+      (state.duplex
+        ? "double-sided printing (long edge). Keep blank pages."
+        : "single-sided printing.") +
+      " Nothing is sent to a printer automatically.",
+  );
+  const details = el("details");
+  el("summary", "Printing instructions", "", details);
+  el("div", ticket(state), "receipt", details);
   button(
     "Download print PDF",
     () => {
@@ -806,6 +1030,7 @@ $("review").onclick = $("dockReview").onclick = () => {
     },
     "primary wide",
   );
+  button("Print quote / Save as PDF", printQuote, "wide");
   button(
     "Save job ticket (.txt)",
     () =>
@@ -819,7 +1044,7 @@ $("review").onclick = $("dockReview").onclick = () => {
   if (!connected()) {
     el(
       "p",
-      "For spoken estimates in English, Hindi or Marathi, connect Sarvam in Settings.",
+      "For spoken estimates in English, Hindi or Marathi, open Quick commands in Customer order and connect Sarvam.",
       "hint",
     );
     return;
@@ -884,7 +1109,7 @@ $("review").onclick = $("dockReview").onclick = () => {
     },
     "wide",
   );
-};
+}
 let quoteLanguage = "en-IN";
 start(true);
 
@@ -893,5 +1118,8 @@ const decision = new URLSearchParams(location.search).get("sample");
 if (decision === "remove" || decision === "keep") {
   const plan = quick(example);
   if (decision === "remove") plan.order.pop();
-  commit(apply(state, plan));
+  commit({
+    ...apply(state, plan),
+    kept: decision === "keep" ? [state.pages[2].id, state.pages[5].id] : [],
+  });
 }
