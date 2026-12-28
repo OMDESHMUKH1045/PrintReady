@@ -30,7 +30,9 @@
     "pretest:e2e": "node scripts/pack.mjs",
     "test:e2e": "node --test tests/e2e/*.test.mjs",
     "preverify:live": "node scripts/pack.mjs",
-    "verify:live": "node --env-file-if-exists=.env scripts/verify-live.mjs"
+    "verify:live": "node --env-file-if-exists=.env scripts/verify-live.mjs",
+    "preverify:checks": "node scripts/pack.mjs",
+    "verify:checks": "node --env-file-if-exists=.env scripts/verify-checks.mjs"
   },
   "dependencies": {
     "pdfjs-dist": "6.5.438"
