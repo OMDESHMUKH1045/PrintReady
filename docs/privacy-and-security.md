@@ -2,17 +2,20 @@
 
 ## What leaves the browser
 
-| Data                                    | Where it goes                                            |
-| --------------------------------------- | -------------------------------------------------------- |
-| Documents, page images and filenames    | Nowhere. They stay in the tab's memory                   |
-| Voice notes                             | Through the server to Sarvam, when recorded or uploaded  |
-| Instruction text                        | To Sarvam when applied in Sarvam mode. Otherwise nowhere |
-| Page numbers, file numbers and settings | To Sarvam with the instruction                           |
-| Spoken estimate text                    | To Sarvam when **Read estimate aloud** is selected       |
+| Data                                    | Where it goes                                                                       |
+| --------------------------------------- | ----------------------------------------------------------------------------------- |
+| Original files and filenames            | Nowhere. They stay in the tab's memory                                              |
+| Ink Saver preview                       | One JPEG of the selected page goes to Sarvam only after **Send preview to Clef**    |
+| Proposed print settings                 | To Sarvam with the instruction and current settings on **Double-check with Prism**  |
+| Translation                             | The server sends finishing instructions to Sarvam. Quote numbers are added locally. |
+| Voice notes                             | Through the server to Sarvam, when recorded or uploaded                             |
+| Instruction text                        | To Sarvam when applied in Sarvam mode. Otherwise nowhere                            |
+| Page numbers, file numbers and settings | To Sarvam with the instruction                                                      |
+| Spoken estimate text                    | To Sarvam when **Read estimate aloud** is selected                                  |
 
 PrintReady has no analytics, cookies or customer database, and the application does not log requests. Reloading the page clears the job. Exported files remain in the downloads folder, and the ticket contains original filenames, so delete them from shared computers when the job is done.
 
-A voice note or instruction can itself contain personal details. Sarvam handles it under its own terms.
+A voice note, instruction or page preview can contain personal details. Check the preview and get the customer’s permission before sending it. You can choose ink manually without sharing an image. Sarvam handles it under its own terms.
 
 ## Protections in place
 

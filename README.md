@@ -111,6 +111,15 @@ You can also type short commands such as `All B&W, single-sided, 1 copy, staple`
 | **Saaras v4**                 | Transcribes recorded or uploaded voice notes, including mixed languages  |
 | **Sarvam 105B**               | Turns the instruction into page order, colour, sides, copies and binding |
 | **Sarvam's latest TTS model** | Reads the estimate aloud in English, Hindi or Marathi                    |
+| **Sarvam Prism**              | Checks the proposed settings against the customer's instructions         |
+| **Clef (Token Factory)**      | Reviews one approved preview for colour-sensitive details                |
+| **Sarvam Translate**          | Translates the finishing instructions on a Hindi or Marathi quote        |
+
+With Sarvam connected, try these optional actions on the sample job. Each action makes one extra request.
+
+- Choose **Apply order → Double-check with Prism** to see which settings to confirm.
+- Open a page and select **Ink Saver · Clef**. Inspect the preview before sending it. Review the new total and choose whether to change that page's ink.
+- In **Review & export**, choose Hindi or Marathi and select **Translate quote**. Save the customer copy as text. PrintReady inserts the quantities and price locally.
 
 In a six-page order, “baaki do colour” can leave the page numbers unclear. In our phone demo, PrintReady asked which two pages the customer meant before applying any changes. The customer then specified pages 1–2 in black and white, 3–5 in colour and 6 in black and white.
 
@@ -176,7 +185,7 @@ No test calls Sarvam or uses credits. See [Testing](docs/testing.md) for coverag
 
 ## Privacy
 
-Documents, page images and filenames never leave the browser. Voice notes, instructions, page numbers and settings go to Sarvam only when you use its features. Reloading clears the job. See [Privacy and security](docs/privacy-and-security.md).
+Original files and filenames stay in the browser. Ink Saver sends one reduced page preview to Sarvam only after approval. Other AI features send voice notes, instructions, page numbers, settings or quote wording when used. Reloading clears the job. See [Privacy and security](docs/privacy-and-security.md).
 
 ## Limitations
 
@@ -185,7 +194,7 @@ Documents, page images and filenames never leave the browser. Voice notes, instr
 - Duplicate detection finds matching pages, not re-scans or new photos of a page.
 - PrintReady does not control printers. Copies, duplex, colour and binding are set by hand.
 - The starting rates are examples. **Shop settings** saves rates, shop details and a receipt footer in this browser when local storage is available.
-- Tested in Chromium only. Live spoken estimates, real customer recordings, other browsers and physical printers are untested.
+- Tested in Chromium only. Live Prism, Clef, translation and spoken estimates, real customer recordings, other browsers and physical printers are untested.
 
 Next steps are on the [roadmap](docs/roadmap.md).
 

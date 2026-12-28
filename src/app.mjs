@@ -184,7 +184,7 @@ function render() {
   $("fileHint").textContent =
     (sample
       ? "Try the sample or replace it with your own files. "
-      : "PDF, JPG, PNG or WebP. ") + "Tap a page to rearrange it.";
+      : "PDF, JPG, PNG or WebP. ") + "Tap a page to move it or check ink.";
   $("undo").disabled = !history.length;
   $("count").textContent = "· " + n;
   $("copies").value = state.copies;
@@ -279,6 +279,203 @@ function render() {
     );
   });
 }
+// Optional requests never commit an order. Ignore replies after the user leaves.
+function assist(label, pending, run, parent = box) {
+  const trigger = button(
+    label,
+    async () => {
+      trigger.disabled = true;
+      result.textContent = pending;
+      try {
+        const render = await run();
+        if (!modal.open || !trigger.isConnected) return;
+        result.replaceChildren();
+        render(result);
+        trigger.hidden = true;
+      } catch (e) {
+        result.textContent = e.message;
+      } finally {
+        trigger.disabled = false;
+      }
+    },
+    "wide",
+    parent,
+  );
+  const result = el("div", "", "advice", parent);
+  result.setAttribute("role", "status");
+  return trigger;
+}
+
+function inkSaver(i) {
+  const p = state.pages[i];
+  open("Ink Saver · Page " + (i + 1));
+  const preview = show({ ...p, colour: true }, 420);
+  box.append(preview);
+  el(
+    "p",
+    "Clef checks whether black and white would hide important details. Sending shares this page preview with Sarvam. Only send it with the customer’s permission.",
+    "hint",
+  );
+  assist("Send preview to Clef", "Checking colour detail…", async () => {
+    const { scores } = await api("ink", {
+      consent: true,
+      image: preview.toDataURL("image/jpeg", 0.8),
+    });
+    return (out) => {
+      const colour = scores.colour >= 0.8;
+      if (!colour && scores.colour > 0.2) {
+        el(
+          "p",
+          "Clef is unsure. Check the original and choose the ink manually.",
+          "",
+          out,
+        );
+        return;
+      }
+      const ink = colour ? "colour" : "B&W";
+      el(
+        "strong",
+        colour
+          ? "Colour may preserve important details."
+          : "B&W may work for this page.",
+        "",
+        out,
+      );
+      if (p.colour === colour) {
+        el("p", "Already set to " + ink + ". No change needed.", "hint", out);
+        return;
+      }
+      const pages = state.pages.map((page, j) =>
+        j === i ? { ...page, colour } : page,
+      );
+      const before = quote(state, rates).sum,
+        after = quote({ ...state, pages }, rates).sum;
+      const delta = after - before;
+      el(
+        "p",
+        "Order total " +
+          money(before) +
+          " → " +
+          money(after) +
+          (delta < 0
+            ? " · Save " + money(-delta)
+            : delta > 0
+              ? " · Add " + money(delta)
+              : ""),
+        "",
+        out,
+      );
+      button(
+        "Apply " + ink + " to page " + (i + 1),
+        () => modify(i, { colour }),
+        "primary wide",
+        out,
+      );
+    };
+  });
+  button("Back to page", () => page(i), "wide");
+}
+
+function checkPlan(text, plan) {
+  assist(
+    "Double-check with Prism",
+    "Comparing the request and print settings…",
+    async () => {
+      const { scores } = await api("check", {
+        text,
+        current: current(),
+        proposed: plan,
+      });
+      const questions = {
+        pages:
+          "Are all the right pages included, in order and correctly rotated?",
+        ink: "Which pages should be in colour?",
+        copies: "How many copies did the customer request?",
+        finishing: "Check sides, fresh sheets and binding.",
+      };
+      return (out) => {
+        const flags = Object.keys(questions).filter((id) => scores[id] < 0.8);
+        el(
+          "strong",
+          flags.length
+            ? "Confirm with the customer"
+            : "Prism found no obvious mismatch. Check before applying.",
+          "",
+          out,
+        );
+        for (const id of flags) el("p", questions[id], "", out);
+      };
+    },
+  );
+}
+
+function translateQuote(lang) {
+  const area = el("div");
+  function refresh() {
+    area.replaceChildren();
+    const language = lang.value;
+    if (language === "en-IN") {
+      el(
+        "p",
+        "Choose Hindi or Marathi for a translated customer quote.",
+        "hint",
+        area,
+      );
+      return;
+    }
+    assist(
+      "Translate quote",
+      "Translating print instructions…",
+      async () => {
+        const q = quote(state, rates);
+        const { text } = await api("translate", {
+          language,
+          duplex: state.duplex,
+          binding: state.binding,
+          blank: q.blank > 0,
+        });
+        const labels =
+          language === "mr-IN"
+            ? ["अंदाजित किंमत", "प्रती", "एकूण कागद", "रंगीत पाने", "कृष्णधवल पाने"]
+            : [
+                "अनुमानित कीमत",
+                "प्रतियाँ",
+                "कुल शीट",
+                "रंगीन पृष्ठ",
+                "काले और सफेद पृष्ठ",
+              ];
+        const values = [money(q.sum), state.copies, q.sheets, q.colour, q.mono];
+        const summary =
+          labels.map((label, i) => label + " · " + values[i]).join("\n") +
+          "\n\n" +
+          text;
+        return (out) => {
+          el("div", summary, "receipt", out).lang = language;
+          el(
+            "p",
+            "Check the translation with the customer before printing.",
+            "hint",
+            out,
+          );
+          button(
+            "Save translated quote (.txt)",
+            () =>
+              save(
+                new Blob([summary], { type: "text/plain;charset=utf-8" }),
+                "PrintReady-" + language + ".txt",
+              ),
+            "wide",
+            out,
+          );
+        };
+      },
+      area,
+    );
+  }
+  lang.addEventListener("change", refresh);
+  refresh();
+}
+
 function page(i) {
   let p = state.pages[i];
   open("Page " + (i + 1) + " · " + p.name);
@@ -319,6 +516,13 @@ function page(i) {
     () => modify(i, { front: !p.front }),
     "wide",
   );
+  if (connected()) button("Ink Saver · Clef", () => inkSaver(i), "wide");
+  else
+    el(
+      "p",
+      "Connect Sarvam in Quick commands to check this page with Ink Saver.",
+      "hint",
+    );
 }
 function compare(resume = false) {
   const [[a, b]] = dupes();
@@ -732,7 +936,7 @@ function quick(text) {
   return plan;
 }
 const ticket = (s) => jobTicket(s, rates);
-function proposed(next) {
+function proposed(next, text, plan) {
   open("Confirm changes");
   el(
     "p",
@@ -749,6 +953,7 @@ function proposed(next) {
       "danger",
     );
   el("div", ticket(next), "receipt");
+  if (connected()) checkPlan(text, plan);
   button(
     "Apply these changes",
     () => {
@@ -774,11 +979,11 @@ $("settings").onclick = () => {
   open("Sarvam settings");
   el(
     "p",
-    "Use Saaras for audio, Sarvam 105B for order planning and Sarvam’s latest TTS model for spoken estimates.",
+    "Use Saaras for audio and Sarvam 105B for planning. Check orders with Prism, review ink with Clef, translate quotes or hear spoken estimates.",
   );
   el(
     "p",
-    "Only the requested audio, instructions with page numbers and settings, or spoken summary go through the server to Sarvam. No document images or filenames are sent.",
+    "Sarvam receives the requested audio, order text, settings or quote wording. Ink Saver sends one page preview only when you approve it. Original files and filenames stay on your device.",
     "hint",
   );
   if (server) {
@@ -897,7 +1102,7 @@ $("apply").onclick = () =>
           })),
         })
       : quick(text);
-    proposed({ ...apply(state, plan), kept: state.kept });
+    proposed({ ...apply(state, plan), kept: state.kept }, text, plan);
   });
 async function speech(blob) {
   await busy("Transcribing with Saaras…", async () => {
@@ -1044,12 +1249,12 @@ function review() {
   if (!connected()) {
     el(
       "p",
-      "For spoken estimates in English, Hindi or Marathi, open Quick commands in Customer order and connect Sarvam.",
+      "For spoken estimates and translated quotes, open Quick commands in Customer order and connect Sarvam.",
       "hint",
     );
     return;
   }
-  let label = el("label", "Spoken estimate · AI voice"),
+  let label = el("label", "Spoken estimate & quote language"),
     lang = el("select", "", "", label);
   for (const [code, name] of [
     ["en-IN", "English"],
@@ -1058,6 +1263,7 @@ function review() {
   ])
     el("option", name, "", lang).value = code;
   lang.value = quoteLanguage;
+  translateQuote(lang);
   let player = el("audio");
   player.controls = true;
   player.hidden = true;

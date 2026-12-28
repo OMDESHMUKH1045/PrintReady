@@ -62,6 +62,18 @@ Turns an instruction into a proposed plan with Sarvam 105B.
 
 The server returns the model's JSON as received. Callers must validate it, as the app does with `apply()`.
 
+## `POST /api/check`
+
+Send `text`, `current` and `proposed` using the plan structure above. Page IDs are one-based. The server forwards only the instruction and validated print settings. Returns `scores` keyed by `pages`, `ink`, `copies` and `finishing`, each between 0 and 1. Higher values indicate closer agreement.
+
+## `POST /api/ink`
+
+Send `consent: true` and `image`, a single JPEG data URI up to 400,000 characters. The desk sends a 420-pixel-wide preview after explicit approval. Returns `scores.colour` between 0 and 1 for potential loss of detail in grayscale.
+
+## `POST /api/translate`
+
+Send `language` (`hi-IN` or `mr-IN`), `binding` (`none`, `staple` or `spiral`), and booleans `duplex` and `blank` (has blank sides). Returns `text` with translated finishing instructions. Prices and counts stay in the browser.
+
 ## `POST /api/speak`
 
 Reads text aloud with Sarvam's latest TTS model. `language` is `en-IN` (default), `hi-IN` or `mr-IN`. `text` can be up to 500 characters.

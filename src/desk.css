@@ -1206,3 +1206,17 @@ details {
     display: none;
   }
 }
+
+.advice:empty {
+  display: none;
+}
+.advice:not(:empty) {
+  margin-block: 12px;
+  border-inline-start: 3px solid #ef804f;
+  padding-inline-start: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.advice p {
+  margin-block: 8px;
+}

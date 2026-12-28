@@ -155,3 +155,120 @@ test("upstream failures become safe, actionable errors", async (t) => {
 test("the bundle exports only what a Worker host accepts", () => {
   assert.deepEqual(Object.keys(bundle).sort(), ["UsageLimiter", "default"]);
 });
+
+const settings = {
+  order: [1, 2],
+  colour: [2],
+  front: [],
+  rotate: [],
+  copies: 1,
+  duplex: true,
+  binding: "none",
+};
+const check = {
+  text: "Two copies",
+  current: settings,
+  proposed: { ...settings, copies: 2 },
+};
+const ink = { consent: true, image: "data:image/jpeg;base64,/9j/4AAQ" };
+const translation = {
+  language: "mr-IN",
+  binding: "spiral",
+  duplex: true,
+  blank: true,
+};
+const send = (route, data, options) =>
+  post("/api/" + route, JSON.stringify(data), options);
+
+test("optional tools require authentication, valid plans and explicit preview consent", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({}),
+  );
+  for (const [route, data] of Object.entries({
+    ink,
+    check,
+    translate: translation,
+  })) {
+    assert.equal(
+      (await send(route, data, { headers: { "x-sarvam-key": "" } })).status,
+      401,
+    );
+  }
+  for (const [route, data] of [
+    ["ink", { ...ink, consent: false }],
+    ["ink", { ...ink, image: "https://example.org/image" }],
+    ["ink", { ...ink, image: ink.image + "A".repeat(400000) }],
+    ["check", { ...check, proposed: { ...settings, order: [1, 3] } }],
+    ["check", { ...check, proposed: { ...settings, copies: 0 } }],
+    ["translate", { ...translation, language: "fr-FR" }],
+  ])
+    assert.equal((await send(route, data)).status, 422);
+  assert.equal(mock.mock.callCount(), 0);
+});
+
+test("Prism and Clef use fixed questions, strip unrelated fields and validate every score", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async (url, opts) => {
+    const request = JSON.parse(opts.body);
+    return Response.json({
+      answers: Object.fromEntries(
+        Object.keys(request.questions).map((id) => [
+          id,
+          { type: "noul", noul: 0.85 },
+        ]),
+      ),
+    });
+  });
+  const result = await send("check", {
+    ...check,
+    current: { ...settings, name: "private.pdf" },
+    model: "other",
+  });
+  assert.deepEqual(await result.json(), {
+    scores: { pages: 0.85, ink: 0.85, copies: 0.85, finishing: 0.85 },
+  });
+  const [url, opts] = mock.mock.calls[0].arguments;
+  assert.equal(url, "https://api.sarvam.ai/v2/systemone");
+  assert.equal(opts.headers["api-subscription-key"], "test");
+  const body = JSON.parse(opts.body);
+  assert.equal(body.model, "sarvam-prism");
+  assert.deepEqual(body.state, check);
+  assert.equal(body.questions.ink.type, "noul");
+  assert.deepEqual(
+    await (await send("ink", { ...ink, filename: "private.pdf" })).json(),
+    { scores: { colour: 0.85 } },
+  );
+  const visual = JSON.parse(mock.mock.calls[1].arguments[1].body);
+  assert.equal(visual.model, "clef");
+  assert.deepEqual(visual.images, [ink.image]);
+  assert.ok(!JSON.stringify(visual).includes("private.pdf"));
+  mock.mock.mockImplementation(async () =>
+    Response.json({ answers: { colour: { type: "noul", noul: 1.5 } } }),
+  );
+  assert.equal((await send("ink", ink)).status, 502);
+  assert.equal((await send("check", check)).status, 502);
+});
+
+test("Translate receives finishing prose without prices, files or customer text", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ translated_text: "दोन्ही बाजूंनी छापा." }),
+  );
+  const result = await send("translate", {
+    ...translation,
+    input: "private.pdf ₹233",
+  });
+  assert.deepEqual(await result.json(), { text: "दोन्ही बाजूंनी छापा." });
+  const [url, opts] = mock.mock.calls[0].arguments;
+  assert.equal(url, "https://api.sarvam.ai/translate");
+  const request = JSON.parse(opts.body);
+  assert.equal(request.model, "sarvam-translate:v1");
+  assert.equal(request.target_language_code, "mr-IN");
+  assert.match(request.input, /both sides.*blank.*spiral/);
+  assert.doesNotMatch(request.input, /private|₹|233/);
+  mock.mock.mockImplementation(async () =>
+    Response.json({ translated_text: "₹९९९" }),
+  );
+  assert.equal(
+    (await send("translate", { ...translation, language: "hi-IN" })).status,
+    502,
+  );
+});

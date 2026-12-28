@@ -449,3 +449,72 @@ test("mobile checkout compares prices, resumes review and honours the landing de
   assert.match(await page.textContent(".summary"), /₹126/);
   assert.deepEqual(problems, []);
 });
+
+test("optional checks flag an order, price an ink change and translate the quote", async (t) => {
+  const sent = [];
+  const { page, problems } = await desk(t, async (page) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    const responses = {
+      status: { ready: true },
+      plan: {
+        order: [1, 2, 3, 4, 5, 6],
+        colour: [1, 2],
+        front: [],
+        rotate: [],
+        binding: "spiral",
+        duplex: true,
+        copies: 2,
+        questions: [],
+      },
+      ink: { scores: { colour: 0.05 } },
+      check: { scores: { pages: 0.92, copies: 0.6, ink: 0.91, finishing: 1 } },
+      translate: { text: "दोन्ही बाजूंनी छापा." },
+    };
+    await page.route("**/api/*", (r) => {
+      const key = r.request().url().split("/").pop();
+      if (key !== "status") sent.push([key, r.request().postDataJSON()]);
+      return r.fulfill({ json: responses[key] });
+    });
+  });
+  await page.getByText("Sarvam mode").waitFor();
+  await press(page, "Apply order");
+  await press(page, "Double-check with Prism");
+  await page.getByText("How many copies did the customer request?").waitFor();
+  assert.equal(sent[1][1].proposed.copies, 2);
+  await press(page, "Apply these changes");
+  await page.locator(".thumb").first().click();
+  await press(page, "Ink Saver · Clef");
+  assert.deepEqual(
+    sent.map(([key]) => key),
+    ["plan", "check"],
+  );
+  await press(page, "Send preview to Clef");
+  await page.getByText(/Save ₹16/).waitFor();
+  assert.deepEqual(Object.keys(sent[2][1]).sort(), ["consent", "image"]);
+  assert.match(sent[2][1].image, /^data:image\/jpeg;base64,\/9j\//);
+  assert.equal(await page.textContent("#total"), "₹126");
+  await press(page, "Apply B&W to page 1");
+  assert.equal(await page.textContent("#total"), "₹110");
+  await page.locator("#undo").click();
+  assert.equal(await page.textContent("#total"), "₹126");
+  await page.locator("#dockReview").click();
+  await press(page, "Remove page 6");
+  const lang = page.getByLabel("Spoken estimate");
+  await lang.selectOption("mr-IN");
+  await press(page, "Translate quote");
+  const file = await download(page, "Save translated quote (.txt)");
+  assert.match(
+    await readFile(file.path, "utf8"),
+    /₹122[\s\S]*दोन्ही बाजूंनी छापा/,
+  );
+  assert.deepEqual(sent[3][1], {
+    language: "mr-IN",
+    binding: "spiral",
+    duplex: true,
+    blank: true,
+  });
+  await lang.selectOption("hi-IN");
+  assert.equal(await page.locator("[lang=mr-IN]").count(), 0);
+  assert.deepEqual(problems, []);
+});

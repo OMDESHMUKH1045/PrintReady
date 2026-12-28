@@ -18,9 +18,11 @@ flowchart TB
     STT[Saaras v4]
     LLM[Sarvam 105B]
     TTS[Latest TTS model]
+    D[Prism and Clef]
+    TR[Sarvam Translate]
   end
-  UI -- "audio, instructions, page numbers" --> API
-  API --> STT & LLM & TTS
+  UI -- "audio, orders, settings or approved preview" --> API
+  API --> STT & LLM & TTS & D & TR
 ```
 
 ## Modules
