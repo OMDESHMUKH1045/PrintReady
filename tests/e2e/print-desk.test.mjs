@@ -468,7 +468,16 @@ test("optional checks flag an order, price an ink change and translate the quote
         questions: [],
       },
       ink: { scores: { colour: 0.05 } },
-      check: { scores: { pages: 0.92, copies: 0.6, ink: 0.91, finishing: 1 } },
+      check: {
+        scores: {
+          pages: 0.92,
+          copies: 0.6,
+          ink: 0.91,
+          duplex: 1,
+          front: 0.79,
+          binding: 0.8,
+        },
+      },
       translate: { text: "दोन्ही बाजूंनी छापा." },
     };
     await page.route("**/api/*", (r) => {
@@ -481,6 +490,11 @@ test("optional checks flag an order, price an ink change and translate the quote
   await press(page, "Apply order");
   await press(page, "Double-check with Prism");
   await page.getByText("How many copies did the customer request?").waitFor();
+  // Only scores below 0.8 become questions.
+  assert.deepEqual(await page.locator(".advice p").allTextContents(), [
+    "How many copies did the customer request?",
+    "Which pages should start on a fresh sheet?",
+  ]);
   assert.equal(sent[1][1].proposed.copies, 2);
   await press(page, "Apply these changes");
   await page.locator(".thumb").first().click();
@@ -504,9 +518,18 @@ test("optional checks flag an order, price an ink change and translate the quote
   await lang.selectOption("mr-IN");
   await press(page, "Translate quote");
   const file = await download(page, "Save translated quote (.txt)");
-  assert.match(
+  // Prices and counts come from the local estimate, never from the translation.
+  assert.equal(
     await readFile(file.path, "utf8"),
-    /₹122[\s\S]*दोन्ही बाजूंनी छापा/,
+    [
+      "अंदाजित किंमत · ₹122",
+      "प्रती · 2",
+      "एकूण कागद · 6",
+      "रंगीत पाने · 4",
+      "कृष्णधवल पाने · 6",
+      "",
+      "दोन्ही बाजूंनी छापा.",
+    ].join("\n"),
   );
   assert.deepEqual(sent[3][1], {
     language: "mr-IN",

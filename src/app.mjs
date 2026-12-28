@@ -391,7 +391,9 @@ function checkPlan(text, plan) {
           "Are all the right pages included, in order and correctly rotated?",
         ink: "Which pages should be in colour?",
         copies: "How many copies did the customer request?",
-        finishing: "Check sides, fresh sheets and binding.",
+        duplex: "Should it print on one side or both sides?",
+        front: "Which pages should start on a fresh sheet?",
+        binding: "Should it be stapled, spiral bound or left loose?",
       };
       return (out) => {
         const flags = Object.keys(questions).filter((id) => scores[id] < 0.8);

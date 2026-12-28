@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import service, * as bundle from "../worker/index.js";
 
 let visitor = 0;
@@ -177,6 +178,11 @@ const translation = {
   duplex: true,
   blank: true,
 };
+const confirmation = {
+  "hi-IN": "कृपया प्रिंट करने से पहले प्रिंट सेटिंग्स और अनुमानित कीमत की पुष्टि करें।",
+  "mr-IN":
+    "कृपया प्रिंट करण्यापूर्वी प्रिंट सेटिंग्ज आणि अंदाजित किंमत बरोबर असल्याची खात्री करा.",
+};
 const send = (route, data, options) =>
   post("/api/" + route, JSON.stringify(data), options);
 
@@ -224,14 +230,22 @@ test("Prism and Clef use fixed questions, strip unrelated fields and validate ev
     model: "other",
   });
   assert.deepEqual(await result.json(), {
-    scores: { pages: 0.85, ink: 0.85, copies: 0.85, finishing: 0.85 },
+    scores: {
+      pages: 0.85,
+      ink: 0.85,
+      copies: 0.85,
+      duplex: 0.85,
+      front: 0.85,
+      binding: 0.85,
+    },
   });
   const [url, opts] = mock.mock.calls[0].arguments;
   assert.equal(url, "https://api.sarvam.ai/v2/systemone");
   assert.equal(opts.headers["api-subscription-key"], "test");
   const body = JSON.parse(opts.body);
   assert.equal(body.model, "sarvam-prism");
-  assert.deepEqual(body.state, check);
+  assert.deepEqual(body.state, { text: check.text });
+  assert.ok(!JSON.stringify(body).includes("private.pdf"));
   assert.equal(body.questions.ink.type, "noul");
   assert.deepEqual(
     await (await send("ink", { ...ink, filename: "private.pdf" })).json(),
@@ -256,7 +270,9 @@ test("Translate receives finishing prose without prices, files or customer text"
     ...translation,
     input: "private.pdf ₹233",
   });
-  assert.deepEqual(await result.json(), { text: "दोन्ही बाजूंनी छापा." });
+  assert.deepEqual(await result.json(), {
+    text: "दोन्ही बाजूंनी छापा. " + confirmation["mr-IN"],
+  });
   const [url, opts] = mock.mock.calls[0].arguments;
   assert.equal(url, "https://api.sarvam.ai/translate");
   const request = JSON.parse(opts.body);
@@ -264,6 +280,7 @@ test("Translate receives finishing prose without prices, files or customer text"
   assert.equal(request.target_language_code, "mr-IN");
   assert.match(request.input, /both sides.*blank.*spiral/);
   assert.doesNotMatch(request.input, /private|₹|233/);
+  assert.doesNotMatch(request.input, /confirm|estimate/i);
   mock.mock.mockImplementation(async () =>
     Response.json({ translated_text: "₹९९९" }),
   );
@@ -271,4 +288,113 @@ test("Translate receives finishing prose without prices, files or customer text"
     (await send("translate", { ...translation, language: "hi-IN" })).status,
     502,
   );
+});
+
+test("Prism judges each setting separately and names the proposed value", async (t) => {
+  let questions;
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    questions = JSON.parse(opts.body).questions;
+    return Response.json({
+      answers: Object.fromEntries(
+        Object.keys(questions).map((id) => [id, { type: "noul", noul: 1 }]),
+      ),
+    });
+  });
+  const ask = async (change) => {
+    const proposed = { ...settings, ...change };
+    const r = await send("check", { ...check, proposed });
+    assert.equal(r.status, 200);
+    return Object.fromEntries(
+      Object.entries(questions).map(([id, q]) => [id, q.instructions]),
+    );
+  };
+  const same = await ask({});
+  assert.deepEqual(Object.keys(same), [
+    "pages",
+    "ink",
+    "copies",
+    "duplex",
+    "front",
+    "binding",
+  ]);
+  for (const text of Object.values(same))
+    assert.match(text, /answer yes, because nothing changes/);
+  // Changing one setting must not alter the question about any other.
+  for (const [id, change, value] of [
+    ["pages", { order: [2, 1] }, "Proposed: pages 2, 1, rotated pages none."],
+    ["pages", { rotate: [2] }, "Proposed: pages 1, 2, rotated pages 2."],
+    [
+      "ink",
+      { colour: [1] },
+      "Before: colour pages 2. Proposed: colour pages 1.",
+    ],
+    ["copies", { copies: 12 }, "Before: 1. Proposed: 12."],
+    ["duplex", { duplex: false }, "Proposed: single-sided."],
+    ["front", { front: [2] }, "Before: pages none. Proposed: pages 2."],
+    ["binding", { binding: "staple" }, "Proposed: stapled."],
+  ]) {
+    const next = await ask(change);
+    assert.ok(next[id].includes(value), next[id]);
+    assert.match(next[id], /answer no, because the plan changes it/);
+    for (const other of Object.keys(same))
+      if (other !== id) assert.equal(next[other], same[other]);
+  }
+});
+
+test("a Prism reply without every setting is refused", async (t) => {
+  const answer = { type: "noul", noul: 1 };
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      answers: {
+        pages: answer,
+        ink: answer,
+        copies: answer,
+        finishing: answer,
+      },
+    }),
+  );
+  assert.equal((await send("check", check)).status, 502);
+});
+
+test("translated quotes always end with the fixed confirmation", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ translated_text: " अनुवाद. " }),
+  );
+  for (const language of Object.keys(confirmation))
+    for (const binding of ["none", "staple", "spiral"])
+      for (const duplex of [true, false]) {
+        const data = { ...translation, language, binding, duplex };
+        const { text } = await (await send("translate", data)).json();
+        assert.equal(text, "अनुवाद. " + confirmation[language]);
+        assert.doesNotMatch(text, /\p{N}/u);
+      }
+});
+
+test("the labelled Prism orders are valid requests", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url, opts) =>
+    Response.json({
+      answers: Object.fromEntries(
+        Object.keys(JSON.parse(opts.body).questions).map((id) => [
+          id,
+          { type: "noul", noul: 1 },
+        ]),
+      ),
+    }),
+  );
+  const orders = JSON.parse(
+    readFileSync(new URL("./fixtures/prism-orders.json", import.meta.url)),
+  );
+  const current = {
+    ...settings,
+    order: [1, 2, 3, 4, 5],
+    colour: [],
+    duplex: false,
+  };
+  assert.equal(orders.filter(({ set }) => set === "original").length, 12);
+  for (const { name, text, plan, flag } of orders) {
+    const proposed = { ...current, ...plan };
+    const r = await send("check", { text, current, proposed });
+    assert.equal(r.status, 200, name);
+    if (flag) assert.ok(flag in (await r.json()).scores, name);
+  }
 });

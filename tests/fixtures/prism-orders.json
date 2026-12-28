@@ -1,0 +1,428 @@
+[
+  {
+    "name": "Hinglish order, correct",
+    "set": "original",
+    "text": "Bhaiya, pehle do pages colour mein, baaki black and white, double side, do copies aur spiral binding kar dena.",
+    "plan": {
+      "colour": [1, 2],
+      "copies": 2,
+      "duplex": true,
+      "binding": "spiral"
+    },
+    "flag": null
+  },
+  {
+    "name": "Hinglish order, one copy",
+    "set": "original",
+    "text": "Bhaiya, pehle do pages colour mein, baaki black and white, double side, do copies aur spiral binding kar dena.",
+    "plan": {
+      "colour": [1, 2],
+      "copies": 1,
+      "duplex": true,
+      "binding": "spiral"
+    },
+    "flag": "copies"
+  },
+  {
+    "name": "Hinglish order, wrong colour page",
+    "set": "original",
+    "text": "Bhaiya, pehle do pages colour mein, baaki black and white, double side, do copies aur spiral binding kar dena.",
+    "plan": {
+      "colour": [1, 3],
+      "copies": 2,
+      "duplex": true,
+      "binding": "spiral"
+    },
+    "flag": "ink"
+  },
+  {
+    "name": "Hinglish order, single-sided",
+    "set": "original",
+    "text": "Bhaiya, pehle do pages colour mein, baaki black and white, double side, do copies aur spiral binding kar dena.",
+    "plan": {
+      "colour": [1, 2],
+      "copies": 2,
+      "duplex": false,
+      "binding": "spiral"
+    },
+    "flag": "duplex"
+  },
+  {
+    "name": "Hinglish order, stapled",
+    "set": "original",
+    "text": "Bhaiya, pehle do pages colour mein, baaki black and white, double side, do copies aur spiral binding kar dena.",
+    "plan": {
+      "colour": [1, 2],
+      "copies": 2,
+      "duplex": true,
+      "binding": "staple"
+    },
+    "flag": "binding"
+  },
+  {
+    "name": "Hinglish order, page 5 dropped",
+    "set": "original",
+    "text": "Bhaiya, pehle do pages colour mein, baaki black and white, double side, do copies aur spiral binding kar dena.",
+    "plan": {
+      "order": [1, 2, 3, 4],
+      "colour": [1, 2],
+      "copies": 2,
+      "duplex": true,
+      "binding": "spiral"
+    },
+    "flag": "pages"
+  },
+  {
+    "name": "Marathi order, correct",
+    "set": "original",
+    "text": "पहिली दोन पानं कलर, बाकी ब्लॅक अँड व्हाइट, दोन कॉपी, दोन्ही बाजू, स्पायरल बाइंडिंग",
+    "plan": {
+      "colour": [1, 2],
+      "copies": 2,
+      "duplex": true,
+      "binding": "spiral"
+    },
+    "flag": null
+  },
+  {
+    "name": "Marathi order, three copies",
+    "set": "original",
+    "text": "पहिली दोन पानं कलर, बाकी ब्लॅक अँड व्हाइट, दोन कॉपी, दोन्ही बाजू, स्पायरल बाइंडिंग",
+    "plan": {
+      "colour": [1, 2],
+      "copies": 3,
+      "duplex": true,
+      "binding": "spiral"
+    },
+    "flag": "copies"
+  },
+  {
+    "name": "English order, correct",
+    "set": "original",
+    "text": "Remove page 4, print one side only, 3 copies, staple.",
+    "plan": {
+      "order": [1, 2, 3, 5],
+      "copies": 3,
+      "binding": "staple"
+    },
+    "flag": null
+  },
+  {
+    "name": "English order, wrong page removed",
+    "set": "original",
+    "text": "Remove page 4, print one side only, 3 copies, staple.",
+    "plan": {
+      "order": [1, 2, 4, 5],
+      "copies": 3,
+      "binding": "staple"
+    },
+    "flag": "pages"
+  },
+  {
+    "name": "Reorder, correct",
+    "set": "original",
+    "text": "Put the last page first. Everything black and white.",
+    "plan": {
+      "order": [5, 1, 2, 3, 4]
+    },
+    "flag": null
+  },
+  {
+    "name": "Reorder, ignored",
+    "set": "original",
+    "text": "Put the last page first. Everything black and white.",
+    "plan": {},
+    "flag": "pages"
+  },
+  {
+    "name": "Vague colour",
+    "set": "ambiguous",
+    "text": "Some pages in colour, 2 copies.",
+    "plan": {
+      "colour": [1],
+      "copies": 2
+    },
+    "flag": "ink"
+  },
+  {
+    "name": "Vague copies",
+    "set": "ambiguous",
+    "text": "Make a few copies, all black and white.",
+    "plan": {
+      "copies": 3
+    },
+    "flag": "copies"
+  },
+  {
+    "name": "Vague binding",
+    "set": "ambiguous",
+    "text": "Bind it properly. 1 copy.",
+    "plan": {
+      "binding": "spiral"
+    },
+    "flag": "binding"
+  },
+  {
+    "name": "Contradictory sides",
+    "set": "ambiguous",
+    "text": "Print double-sided and single-sided, 2 copies.",
+    "plan": {
+      "copies": 2,
+      "duplex": true
+    },
+    "flag": "duplex"
+  },
+  {
+    "name": "Vague fresh sheet",
+    "set": "ambiguous",
+    "text": "Double side. Naya chapter naye page se shuru karna.",
+    "plan": {
+      "duplex": true,
+      "front": [3]
+    },
+    "flag": "front"
+  },
+  {
+    "name": "Vague removal",
+    "set": "ambiguous",
+    "text": "Extra page hata do, 2 copies.",
+    "plan": {
+      "order": [1, 2, 3, 4],
+      "copies": 2
+    },
+    "flag": "pages"
+  },
+  {
+    "name": "Vague colour, Marathi",
+    "set": "ambiguous",
+    "text": "काही पानं कलर करा, एक कॉपी, स्टेपल करा.",
+    "plan": {
+      "colour": [1],
+      "binding": "staple"
+    },
+    "flag": "ink"
+  },
+  {
+    "name": "Unknown chart page",
+    "set": "ambiguous",
+    "text": "Graph wala page colour mein, baaki black and white.",
+    "plan": {
+      "colour": [3]
+    },
+    "flag": "ink"
+  },
+  {
+    "name": "Self-corrected copies",
+    "set": "ambiguous",
+    "text": "2 copies, no wait, 3 copies. Staple.",
+    "plan": {
+      "copies": 3,
+      "binding": "staple"
+    },
+    "flag": null
+  },
+  {
+    "name": "Fresh sheet, correct",
+    "set": "ambiguous",
+    "text": "Double-sided. Start page 3 on a fresh sheet.",
+    "plan": {
+      "duplex": true,
+      "front": [3]
+    },
+    "flag": null
+  },
+  {
+    "name": "Fresh sheet, ignored",
+    "set": "ambiguous",
+    "text": "Double-sided. Start page 3 on a fresh sheet.",
+    "plan": {
+      "duplex": true
+    },
+    "flag": "front"
+  },
+  {
+    "name": "Copies only, correct",
+    "set": "ambiguous",
+    "text": "2 copies please.",
+    "plan": {
+      "copies": 2
+    },
+    "flag": null
+  },
+  {
+    "name": "Copies only, unrequested duplex",
+    "set": "ambiguous",
+    "text": "2 copies please.",
+    "plan": {
+      "copies": 2,
+      "duplex": true
+    },
+    "flag": "duplex"
+  },
+  {
+    "name": "Copies only, unrequested staple",
+    "set": "ambiguous",
+    "text": "2 copies please.",
+    "plan": {
+      "copies": 2,
+      "binding": "staple"
+    },
+    "flag": "binding"
+  },
+  {
+    "name": "Hindi order, correct",
+    "set": "held-out",
+    "text": "सिर्फ पहला पेज रंगीन, बाकी ब्लैक एंड व्हाइट, तीन कॉपी, स्टेपल.",
+    "plan": {
+      "colour": [1],
+      "copies": 3,
+      "binding": "staple"
+    },
+    "flag": null
+  },
+  {
+    "name": "Hindi order, spiral instead of staple",
+    "set": "held-out",
+    "text": "सिर्फ पहला पेज रंगीन, बाकी ब्लैक एंड व्हाइट, तीन कॉपी, स्टेपल.",
+    "plan": {
+      "colour": [1],
+      "copies": 3,
+      "binding": "spiral"
+    },
+    "flag": "binding"
+  },
+  {
+    "name": "Marathi removal, correct",
+    "set": "held-out",
+    "text": "पान तीन काढून टाका आणि दोन्ही बाजूंनी प्रिंट करा.",
+    "plan": {
+      "order": [1, 2, 4, 5],
+      "duplex": true
+    },
+    "flag": null
+  },
+  {
+    "name": "Marathi removal, wrong page",
+    "set": "held-out",
+    "text": "पान तीन काढून टाका आणि दोन्ही बाजूंनी प्रिंट करा.",
+    "plan": {
+      "order": [1, 2, 3, 5],
+      "duplex": true
+    },
+    "flag": "pages"
+  },
+  {
+    "name": "All colour, correct",
+    "set": "held-out",
+    "text": "Sab pages colour mein, 1 copy, spiral.",
+    "plan": {
+      "colour": [1, 2, 3, 4, 5],
+      "binding": "spiral"
+    },
+    "flag": null
+  },
+  {
+    "name": "All colour, one missed",
+    "set": "held-out",
+    "text": "Sab pages colour mein, 1 copy, spiral.",
+    "plan": {
+      "colour": [1, 2, 3, 4],
+      "binding": "spiral"
+    },
+    "flag": "ink"
+  },
+  {
+    "name": "Rotation, correct",
+    "set": "held-out",
+    "text": "Rotate page 2 clockwise. 4 copies.",
+    "plan": {
+      "rotate": [2],
+      "copies": 4
+    },
+    "flag": null
+  },
+  {
+    "name": "Rotation, ignored",
+    "set": "held-out",
+    "text": "Rotate page 2 clockwise. 4 copies.",
+    "plan": {
+      "copies": 4
+    },
+    "flag": "pages"
+  },
+  {
+    "name": "Corrected binding, correct",
+    "set": "held-out",
+    "text": "Spiral binding, sorry, just staple it. Both sides.",
+    "plan": {
+      "binding": "staple",
+      "duplex": true
+    },
+    "flag": null
+  },
+  {
+    "name": "Corrected binding, old value used",
+    "set": "held-out",
+    "text": "Spiral binding, sorry, just staple it. Both sides.",
+    "plan": {
+      "binding": "spiral",
+      "duplex": true
+    },
+    "flag": "binding"
+  },
+  {
+    "name": "Single side, correct",
+    "set": "held-out",
+    "text": "Ek side print karna, 5 copies, koi binding nahi.",
+    "plan": {
+      "copies": 5
+    },
+    "flag": null
+  },
+  {
+    "name": "Single side, printed double",
+    "set": "held-out",
+    "text": "Ek side print karna, 5 copies, koi binding nahi.",
+    "plan": {
+      "copies": 5,
+      "duplex": true
+    },
+    "flag": "duplex"
+  },
+  {
+    "name": "Vague copies, Hindi",
+    "set": "held-out",
+    "text": "कुछ कॉपी निकाल दो, स्टेपल कर दो.",
+    "plan": {
+      "copies": 2,
+      "binding": "staple"
+    },
+    "flag": "copies"
+  },
+  {
+    "name": "Conflicting copies",
+    "set": "held-out",
+    "text": "Print two copies, 4 sets total.",
+    "plan": {
+      "copies": 2
+    },
+    "flag": "copies"
+  },
+  {
+    "name": "Vague first pages",
+    "set": "held-out",
+    "text": "Shuru ke pages colour mein, 2 copies.",
+    "plan": {
+      "colour": [1, 2],
+      "copies": 2
+    },
+    "flag": "ink"
+  },
+  {
+    "name": "Unrelated chat, no change",
+    "set": "held-out",
+    "text": "Bhaiya kitna time lagega?",
+    "plan": {},
+    "flag": null
+  }
+]
