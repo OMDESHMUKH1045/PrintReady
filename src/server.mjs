@@ -20,9 +20,8 @@ const extras = ["/api/check", "/api/ink", "/api/translate"];
 // Fixed wording. Live translations told the customer to take an estimate
 // instead of confirming it.
 const confirmations = {
-  "hi-IN": "कृपया प्रिंट करने से पहले प्रिंट सेटिंग्स और अनुमानित कीमत की पुष्टि करें।",
-  "mr-IN":
-    "कृपया प्रिंट करण्यापूर्वी प्रिंट सेटिंग्ज आणि अंदाजित किंमत बरोबर असल्याची खात्री करा.",
+  "hi-IN": "कृपया प्रिंट करने से पहले प्रिंट सेटिंग्स और अनुमानित कुल कीमत जाँच लें।",
+  "mr-IN": "कृपया प्रिंट करण्यापूर्वी प्रिंट सेटिंग्ज आणि अंदाजित एकूण रक्कम तपासून घ्या.",
 };
 const validBinding = (value) => ["none", "staple", "spiral"].includes(value);
 
