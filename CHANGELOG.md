@@ -10,6 +10,7 @@ Notable changes to PrintReady. The project follows [Semantic Versioning](https:/
 - Scanned PDFs that use JBIG2 or JPEG 2000 images, which could not be decoded.
 - `npm start` now reads `.env`, as `.env.example` implied.
 - Prism questioned most correct plans. It now checks sides, fresh sheets and binding separately and judges one setting at a time.
+- Quick commands with two different copy counts silently used the last one.
 - Hindi and Marathi quotes that asked the customer to take an estimate instead of confirming it.
 - Orders that mention the last page no longer sometimes mark the wrong page.
 
@@ -17,6 +18,7 @@ Notable changes to PrintReady. The project follows [Semantic Versioning](https:/
 
 - Access code, visitor limits and a daily cap for the server's Sarvam key.
 - Cloudflare Workers configuration and `npm run verify:live`.
+- Questions for contradictory copy counts and vague page ranges in English, Hindi, Marathi and Hinglish, before anything is sent to Sarvam.
 - `npm run verify:checks`, a live check of 42 labelled orders and the translated quotes.
 - Content security policy.
 - Tests for PDF import and export, the server and complete browser journeys.

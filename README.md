@@ -121,7 +121,9 @@ With Sarvam connected, try these optional actions on the sample job. Each action
 - Open a page and select **Ink Saver · Clef**. Inspect the preview before sending it. Review the new total and choose whether to change that page's ink.
 - In **Review & export**, choose Hindi or Marathi and select **Translate quote**. Save the customer copy as text. PrintReady inserts the quantities, price and closing confirmation itself.
 
-Prism is a second look, not a guarantee. In a live check of 42 labelled orders, it caught 26 of 28 wrong or unclear plans and questioned 2 of 14 correct ones. Always read the ticket before applying it.
+Before planning, PrintReady itself stops orders with two different copy counts, or with vague ranges such as “shuru ke pages”, and asks for the exact numbers. This works in English, Hindi, Marathi and Hinglish without a model or credits.
+
+Prism is an optional second look, not a guarantee. On 16 unseen orders in a live check, it caught 7 of 9 wrong or unclear plans and questioned 1 of 7 correct ones. Always read the ticket before applying it.
 
 In a six-page order, “baaki do colour” can leave the page numbers unclear. In our phone demo, PrintReady asked which two pages the customer meant before applying any changes. The customer then specified pages 1–2 in black and white, 3–5 in colour and 6 in black and white.
 
@@ -197,8 +199,8 @@ Original files and filenames stay in the browser. Ink Saver sends one reduced pa
 - PrintReady does not control printers. Copies, duplex, colour and binding are set by hand.
 - The starting rates are examples. **Shop settings** saves rates, shop details and a receipt footer in this browser when local storage is available.
 - Tested in Chromium only. Real customer recordings, other browsers and physical printers are untested.
-- Prism can miss conflicting quantities and vague phrases such as “the first few pages”, and can question a correct “all colour” or “all black and white” order.
-- The Hindi and Marathi quote wording has not been reviewed by a print shop. Check it with the customer.
+- The built-in clarification checks recognise common phrasings, not every wording. Prism can also miss unclear orders, and can question a correct “all colour” or “all black and white” order.
+- The closing sentence of Hindi and Marathi quotes is fixed and approved. The sentences before it are machine translated, so check them with the customer.
 
 Next steps are on the [roadmap](docs/roadmap.md).
 

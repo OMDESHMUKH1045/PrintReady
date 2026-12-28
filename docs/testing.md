@@ -12,6 +12,7 @@ No test calls Sarvam or needs a key. Once Chromium is installed, the tests need 
 | File                            | Covers                                                                                                                     |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `tests/desk.test.mjs`           | Sample price, duplex layout, ranges, plan rejection, spoken estimates                                                      |
+| `tests/clarify.test.mjs`        | Contradictory copies and vague page ranges in four languages, and clear orders left alone                                  |
 | `tests/pdf.test.mjs`            | PDF structure, empty jobs, rounding, repeated fresh sheets                                                                 |
 | `tests/server.test.mjs`         | Request limits, headers, decoders, Sarvam request format, upstream failures, separate Prism questions, fixed quote wording |
 | `tests/guard.test.mjs`          | Access code, visitor limits, daily cap and local-only access                                                               |
@@ -19,7 +20,7 @@ No test calls Sarvam or needs a key. Once Chromium is installed, the tests need 
 
 The browser suite re-imports an exported PDF to prove that it can be read, and fails on unexpected console errors.
 
-`tests/fixtures/` holds two small synthetic scans, one compressed with JPEG 2000 and one with JBIG2. They were made for this project and contain only plain rectangles. It also holds `prism-orders.json`, 42 invented orders labelled with the setting Prism should question. The automated tests check that these orders form valid requests. They cannot check Prism's judgement, because its replies are simulated.
+`tests/fixtures/` holds two small synthetic scans, one compressed with JPEG 2000 and one with JBIG2. They were made for this project and contain only plain rectangles. It also holds `prism-orders.json`, 42 invented orders labelled with the setting Prism should question. The automated tests check that these orders form valid requests. They cannot check Prism's judgement, because its replies are simulated. `unclear-orders.json` holds 54 more for the clarification checks, which do run in full.
 
 ## Live Sarvam check
 
