@@ -64,7 +64,7 @@ The server returns the model's JSON as received. Callers must validate it, as th
 
 ## `POST /api/check`
 
-Send `text`, `current` and `proposed` using the plan structure above. Page IDs are one-based. The server forwards only the instruction and validated print settings. Returns `scores` keyed by `pages`, `ink`, `copies` and `finishing`, each between 0 and 1. Higher values indicate closer agreement.
+Send `text`, `current` and `proposed` using the plan structure above. Page IDs are one-based. The server forwards only the instruction and validated print settings. Returns `scores` keyed by `pages`, `ink`, `copies`, `duplex`, `front` and `binding`, each between 0 and 1. Higher values indicate closer agreement.
 
 ## `POST /api/ink`
 
@@ -72,7 +72,7 @@ Send `consent: true` and `image`, a single JPEG data URI up to 400,000 character
 
 ## `POST /api/translate`
 
-Send `language` (`hi-IN` or `mr-IN`), `binding` (`none`, `staple` or `spiral`), and booleans `duplex` and `blank` (has blank sides). Returns `text` with translated finishing instructions. Prices and counts stay in the browser.
+Send `language` (`hi-IN` or `mr-IN`), `binding` (`none`, `staple` or `spiral`), and booleans `duplex` and `blank` (has blank sides). Returns `text` with translated finishing instructions and a fixed request to confirm the settings and price. Prices and counts stay in the browser.
 
 ## `POST /api/speak`
 

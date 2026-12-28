@@ -61,7 +61,7 @@ The operator has to interpret the message, put the pages in order, spot the page
 
 The page tools, estimate and export work without an API key. Voice, free-form instructions and spoken estimates need Sarvam access.
 
-**Project status:** working prototype. Saaras v4 and Sarvam 105B were verified with real requests on 25 December 2026. Spoken estimates are built but **not yet verified live**. See the [live results](docs/sarvam-integration.md#live-results).
+**Project status:** working prototype. All six models have answered real requests in small checks on 25 and 28 December 2026. These are not accuracy measurements, and no real customer recording or order has been tested. See the [live results](docs/sarvam-integration.md#live-results).
 
 ## Try it locally
 
@@ -111,7 +111,7 @@ You can also type short commands such as `All B&W, single-sided, 1 copy, staple`
 | **Saaras v4**                 | Transcribes recorded or uploaded voice notes, including mixed languages  |
 | **Sarvam 105B**               | Turns the instruction into page order, colour, sides, copies and binding |
 | **Sarvam's latest TTS model** | Reads the estimate aloud in English, Hindi or Marathi                    |
-| **Sarvam Prism**              | Checks the proposed settings against the customer's instructions         |
+| **Sarvam Prism**              | Checks six settings, one at a time, against the customer's instructions  |
 | **Clef (Token Factory)**      | Reviews one approved preview for colour-sensitive details                |
 | **Sarvam Translate**          | Translates the finishing instructions on a Hindi or Marathi quote        |
 
@@ -119,7 +119,9 @@ With Sarvam connected, try these optional actions on the sample job. Each action
 
 - Choose **Apply order → Double-check with Prism** to see which settings to confirm.
 - Open a page and select **Ink Saver · Clef**. Inspect the preview before sending it. Review the new total and choose whether to change that page's ink.
-- In **Review & export**, choose Hindi or Marathi and select **Translate quote**. Save the customer copy as text. PrintReady inserts the quantities and price locally.
+- In **Review & export**, choose Hindi or Marathi and select **Translate quote**. Save the customer copy as text. PrintReady inserts the quantities, price and closing confirmation itself.
+
+Prism is a second look, not a guarantee. In a live check of 42 labelled orders, it caught 26 of 28 wrong or unclear plans and questioned 2 of 14 correct ones. Always read the ticket before applying it.
 
 In a six-page order, “baaki do colour” can leave the page numbers unclear. In our phone demo, PrintReady asked which two pages the customer meant before applying any changes. The customer then specified pages 1–2 in black and white, 3–5 in colour and 6 in black and white.
 
@@ -194,7 +196,9 @@ Original files and filenames stay in the browser. Ink Saver sends one reduced pa
 - Duplicate detection finds matching pages, not re-scans or new photos of a page.
 - PrintReady does not control printers. Copies, duplex, colour and binding are set by hand.
 - The starting rates are examples. **Shop settings** saves rates, shop details and a receipt footer in this browser when local storage is available.
-- Tested in Chromium only. Live Prism, Clef, translation and spoken estimates, real customer recordings, other browsers and physical printers are untested.
+- Tested in Chromium only. Real customer recordings, other browsers and physical printers are untested.
+- Prism can miss conflicting quantities and vague phrases such as “the first few pages”, and can question a correct “all colour” or “all black and white” order.
+- The Hindi and Marathi quote wording has not been reviewed by a print shop. Check it with the customer.
 
 Next steps are on the [roadmap](docs/roadmap.md).
 

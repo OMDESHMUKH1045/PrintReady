@@ -1,6 +1,6 @@
 # Sarvam integration
 
-> **Status:** Saaras v4 and Sarvam 105B work with real requests. Prism, Clef, translation and spoken estimates have been tested only against simulated responses.
+> **Status:** all six models work with real requests in small checks. Accuracy on real shop orders and recordings has not been measured. See [Live results](#live-results).
 
 | Product                   | Job in PrintReady                                       | Endpoint              | Timeout |
 | ------------------------- | ------------------------------------------------------- | --------------------- | ------- |
@@ -31,9 +31,9 @@ Three safeguards apply to its reply:
 
 [Prism and Clef](https://docs.sarvam.ai/api/token-factory/decisions-api) answer yes/no questions. The cutoffs below are prototype settings. They have not been calibrated against real print orders.
 
-- Prism compares the original instruction with the current and proposed settings. Each match score below 0.8 prompts a question for the operator. Review the ticket even when no warning appears.
+- Prism answers six separate questions: pages, colour, copies, sides, fresh sheets and binding. Each question names the current and proposed value of one setting. Prism receives the customer's text and these questions, but no files or filenames. Each score below 0.8 prompts a question for the operator. Review the ticket even when no warning appears.
 - Clef estimates whether grayscale printing would lose important detail in a single preview. A score at or below 0.2 suggests B&W, at or above 0.8 suggests colour, and anything between those values calls for manual review. Fine details may disappear in the preview. Only an explicit choice changes the job. Undo restores it.
-- Translate receives English instructions generated from sides, alignment and binding. The browser adds the estimate, copies, sheet count and ink counts across all copies. Review the wording before sharing the text file.
+- Translate receives English instructions generated from sides, alignment and binding. The server refuses a translation that contains any digit, then adds a fixed Hindi or Marathi sentence asking the customer to confirm the settings and price. The browser adds the estimate, copies, sheet count and ink counts across all copies. Review the wording before sharing the text file.
 
 ## Spoken estimates
 
@@ -43,26 +43,68 @@ The model and voice IDs are private configuration. This repository refers only t
 
 ## Live results
 
-Checked on 25 December 2026 with small test orders. These are a first check, not an accuracy measurement.
+These are small first checks, not accuracy measurements.
 
-| Check                                                                                               | Result                                                           |
-| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Full Hinglish and Marathi orders, Sarvam 105B                                                       | Both plans correct, in about 5 seconds                           |
-| Eight short orders, three times each: last page, reorder, unsupported work, missing page, off-topic | 24 of 24 as expected after a prompt fix                          |
-| Vague and contradictory orders                                                                      | Returned a question instead of a guess                           |
-| Hindi and English synthetic speech, Saaras v4                                                       | Usable transcripts                                               |
-| Marathi synthetic speech, Saaras v4                                                                 | Not usable. The test voice was robotic, so real speech is needed |
-| Voice note to exported PDF in the browser, Hindi                                                    | Completed with the correct ₹122 total                            |
+### 25 December 2026: orders and speech
+
+| Check                                                                                               | Result                                                            |
+| --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Full Hinglish and Marathi orders, Sarvam 105B                                                       | Both plans correct, in about 5 seconds                            |
+| Eight short orders, three times each: last page, reorder, unsupported work, missing page, off-topic | 24 of 24 as expected after a prompt fix                           |
+| Vague and contradictory orders                                                                      | Returned a question instead of a guess                            |
+| Hindi and English synthetic speech, Saaras v4                                                       | Usable transcripts                                                |
+| Marathi synthetic speech, Saaras v4                                                                 | Not usable. The test voice was robotic. See the 28 December check |
+| Voice note to exported PDF in the browser, Hindi                                                    | Completed with the correct ₹122 total                             |
 
 The first run sometimes marked the wrong page for "start the last page on a new sheet". The prompt now defines the last page.
+
+### 28 December 2026: Prism
+
+Prism first asked one question about sides, fresh sheets and binding together, and saw every setting at once. It questioned most correct plans. It now asks about each setting separately.
+
+Both versions were run on the same [42 labelled orders](../tests/fixtures/prism-orders.json) in English, Hindi, Marathi and Hinglish.
+
+| Orders              | Correct plans questioned: before | After   | Wrong or unclear plans caught: before | After    | Unneeded questions: before | After |
+| ------------------- | -------------------------------- | ------- | ------------------------------------- | -------- | -------------------------- | ----- |
+| Original 12         | 3 of 4                           | 1 of 4  | 8 of 8                                | 8 of 8   | 21                         | 2     |
+| 14 mostly ambiguous | 3 of 3                           | 0 of 3  | 6 of 11                               | 11 of 11 | 19                         | 1     |
+| 16 held out         | 7 of 7                           | 1 of 7  | 8 of 9                                | 7 of 9   | 28                         | 2     |
+| **All 42**          | 13 of 14                         | 2 of 14 | 22 of 28                              | 26 of 28 | 68                         | 5     |
+
+"Caught" means that Prism questioned the setting that was wrong. "Unneeded" counts every question about another setting. Three runs of the new version gave the same questions each time.
+
+The first 26 orders were used to choose the wording, so the held-out orders are the fairer guide. They were written before their results were seen, and the wording was not changed afterwards.
+
+Known mistakes:
+
+- "Print two copies, 4 sets total" is accepted as two copies. The earlier version questioned it, along with nearly everything else.
+- "Shuru ke pages colour mein" (the first pages in colour) is accepted as pages 1 and 2. Prism asks about fresh sheets instead.
+- Correct "all colour" and "all black and white" plans get an unneeded colour question. Prism scores a complete and an incomplete "all colour" plan almost the same.
+
+All orders were written for this project and use five pages. No order came from a real customer.
+
+### 28 December 2026: other models
+
+| Check                                           | Result                                                                             |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Clef, three generated pages, twice each         | Plain text 0.01, colour-coded chart 0.99, decorative header 0.06. All as expected  |
+| Translate, six Hindi and Marathi quotes, before | Four of six told the customer to take or make an estimate instead of confirming it |
+| Translate, the same six quotes, after           | All six end with the fixed confirmation sentence                                   |
+| Spoken estimates in English, Hindi and Marathi  | All three played. Saaras transcribed every quantity and the ₹122 total correctly   |
+| Marathi speech from the TTS model, Saaras v4    | Correct transcript. A recording of a person has not been tested                    |
+
+The spoken estimates used voices picked for this check, not the hosted demo's settings. The other translated sentences come from the model and can vary between runs.
 
 ## Checks to run with a live key
 
 - [x] English, Hindi and mixed-language orders give correct plans
 - [x] Unclear or contradictory orders return a question
 - [ ] Real recordings in Hindi, Marathi and English, with shop noise, give usable transcripts
-- [ ] All three voices play and state the correct total
+- [x] English, Hindi and Marathi estimates play and state the correct total
+- [ ] The hosted demo's own voices do the same
 - [ ] Invalid keys and used-up credits show a clear message
-- [ ] Compare Prism with a known order and an intentionally mismatched plan
-- [ ] Check Clef on the sample chart and a text page, then verify the quote and Undo
-- [ ] Check Hindi and Marathi instructions against the ticket and local totals
+- [x] Compare Prism with known orders and intentionally mismatched plans
+- [ ] Repeat the Prism check with real customer orders
+- [x] Check Clef on a generated chart and a text page
+- [ ] Check Clef in the live desk, then verify the quote and Undo
+- [ ] Have a Hindi and a Marathi speaker review the quote wording

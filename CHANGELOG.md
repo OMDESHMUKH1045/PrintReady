@@ -9,12 +9,15 @@ Notable changes to PrintReady. The project follows [Semantic Versioning](https:/
 - PDF import, which failed for every PDF after the PDF.js 6 upgrade.
 - Scanned PDFs that use JBIG2 or JPEG 2000 images, which could not be decoded.
 - `npm start` now reads `.env`, as `.env.example` implied.
+- Prism questioned most correct plans. It now checks sides, fresh sheets and binding separately and judges one setting at a time.
+- Hindi and Marathi quotes that asked the customer to take an estimate instead of confirming it.
 - Orders that mention the last page no longer sometimes mark the wrong page.
 
 ### Added
 
 - Access code, visitor limits and a daily cap for the server's Sarvam key.
 - Cloudflare Workers configuration and `npm run verify:live`.
+- `npm run verify:checks`, a live check of 42 labelled orders and the translated quotes.
 - Content security policy.
 - Tests for PDF import and export, the server and complete browser journeys.
 - CI on Node.js 22 and 24, browser tests and a documentation link check.
