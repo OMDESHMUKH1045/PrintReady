@@ -9,6 +9,7 @@ const files = [
   "app.mjs",
   "desk.css",
   "core.mjs",
+  "clarify.mjs",
 ];
 const assets = Object.fromEntries(
   files.map((f) => ["/" + f, fs.readFileSync("src/" + f, "utf8")]),

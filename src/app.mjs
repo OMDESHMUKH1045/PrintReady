@@ -18,6 +18,7 @@ import {
   apply,
   spokenQuote,
 } from "./core.mjs";
+import { clarify } from "./clarify.mjs";
 const $ = (id) => document.getElementById(id),
   box = $("body"),
   modal = $("modal");
@@ -1093,6 +1094,8 @@ $("apply").onclick = () =>
   busy("Checking your order…", async () => {
     let text = $("instruction").value.trim();
     if (!text) throw Error("Enter instructions or choose an example.");
+    const unclear = clarify(text);
+    if (unclear.length) throw Error(unclear.join(" "));
     let plan = connected()
       ? await api("plan", {
           text,

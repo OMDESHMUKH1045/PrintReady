@@ -214,6 +214,11 @@ test("quick commands cover presets and reject free-form text", async (t) => {
   // 5 pages × 3 copies × ₹2, plus 3 staples at ₹5.
   assert.equal(await page.textContent("#total"), "₹45");
 
+  // The last count used to win silently.
+  await apply("2 copies, staple, 4 copies");
+  assert.match(await page.textContent("#notice"), /asks for 2 and 4 copies/);
+  assert.equal(await page.textContent("#total"), "₹45");
+
   await apply("please make it look nice");
   assert.match(await page.textContent("#notice"), /Unknown quick command/);
   await apply("first 9 pages colour");
@@ -276,6 +281,21 @@ test("Sarvam mode shares no filenames and applies nothing without approval", asy
   assert.deepEqual(Object.keys(sent[0]).sort(), ["current", "pages", "text"]);
   assert.deepEqual(sent[0].pages[4], { id: 5, file: 2, sourcePage: 1 });
   assert.doesNotMatch(JSON.stringify(sent), /\.(pdf|png|jpg)/);
+
+  // Contradictions are questioned on the device, before anything is sent.
+  const before = sent.length;
+  for (const [text, question] of [
+    ["2 copies, spiral, 4 sets", /asks for 2 and 4 copies/],
+    ["Shuru ke pages colour mein", /Which page numbers/],
+  ]) {
+    await page.locator("#instruction").fill(text);
+    await press(page, "Apply order");
+    await idle(page);
+    assert.match(await page.textContent("#notice"), question);
+    assert.equal(await page.locator("#instruction").inputValue(), text);
+  }
+  assert.equal(sent.length, before);
+  await page.locator("#instruction").fill("Pehle do pages colour mein");
 
   // An unclear order returns a question instead of a guess.
   answer = { ...plan, questions: ["Which pages need colour?"] };
