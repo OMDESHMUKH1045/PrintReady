@@ -10,7 +10,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: blob:",
-  "media-src data: blob:",
+  "media-src 'self' data: blob:",
   "connect-src 'self'",
   "base-uri 'none'",
   "form-action 'self'",
@@ -396,12 +396,14 @@ export default {
       const key =
         path === "/"
           ? "/landing.html"
-          : path === "/desk"
-            ? "/index.html"
-            : path.replace(
-                /^\/build\/[0-9a-f]{16}\/([a-z]+\.(?:mjs|css))$/,
-                "/$1",
-              );
+          : path === "/demo"
+            ? "/demo.html"
+            : path === "/desk"
+              ? "/index.html"
+              : path.replace(
+                  /^\/build\/[0-9a-f]{16}\/([a-z]+\.(?:mjs|css))$/,
+                  "/$1",
+                );
       if (Object.hasOwn(binaries, key))
         return new Response(
           Uint8Array.from(atob(binaries[key]), (c) => c.charCodeAt(0)),

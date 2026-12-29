@@ -554,3 +554,13 @@ test("release URLs load the desk, styling and relative dependencies together", a
     }
   }
 });
+
+test("public demo page uses first-party video and English captions", async () => {
+  const demo = await service.fetch(new Request("https://local/demo"));
+  assert.equal(demo.status, 200);
+  assert.match(demo.headers.get("content-security-policy"), /media-src 'self'/);
+  const html = await demo.text();
+  assert.match(html, /src="\/PrintReady-Demo.mp4"/);
+  assert.match(html, /src="\/captions.vtt"/);
+  assert.match(html, /href="\/desk"/);
+});

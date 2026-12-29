@@ -6,6 +6,7 @@
   "compatibility_date": "2026-06-01",
   "no_bundle": true,
   "keep_vars": true,
+  "assets": { "directory": "./public-demo" },
   "durable_objects": {
     "bindings": [{ "name": "LIMITER", "class_name": "UsageLimiter" }],
   },

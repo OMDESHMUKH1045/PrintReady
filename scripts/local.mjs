@@ -1,4 +1,5 @@
 import http from "node:http";
+import { readFile } from "node:fs/promises";
 import worker from "../worker/index.js";
 const host = process.env.HOST || "127.0.0.1";
 const local = ["127.0.0.1", "localhost", "::1"].includes(host);
@@ -10,6 +11,22 @@ const port = Number(
 http
   .createServer(async (req, res) => {
     try {
+      const media = new Map([
+        ["/PrintReady-Demo.mp4", "video/mp4"],
+        ["/captions.vtt", "text/vtt; charset=utf-8"],
+        ["/preview.jpg", "image/jpeg"],
+      ]);
+      if (req.method === "GET" && media.has(req.url)) {
+        const bytes = await readFile(
+          new URL("../public-demo" + req.url, import.meta.url),
+        );
+        res.writeHead(200, {
+          "Content-Type": media.get(req.url),
+          "Content-Length": bytes.length,
+        });
+        res.end(bytes);
+        return;
+      }
       let chunks = [],
         size = 0;
       for await (let b of req) {

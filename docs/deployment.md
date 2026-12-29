@@ -63,3 +63,7 @@ To try the same runtime locally, put test values in `.dev.vars`, which Git ignor
 6. Enter the correct code in **Quick commands** under **Customer order** and try one voice note, one order and one spoken estimate.
 
 To roll back, redeploy the previous build. PrintReady stores only the daily request count, so there is no data to migrate.
+
+## Walkthrough video
+
+Wrangler publishes the demo MP4, poster and English captions from `public-demo/` as static assets alongside the Worker. Keep this directory limited to public media. The Worker renders `/demo`. Local development serves the same files through `scripts/local.mjs`. Check playback and seeking on the public URL after deployment.

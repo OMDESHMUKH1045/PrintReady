@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://printready.omjayantdeshmukh1009.workers.dev/"><strong>Live demo</strong></a> ·
   <a href="https://printready.omjayantdeshmukh1009.workers.dev/desk"><strong>Open print desk</strong></a> ·
+  <a href="https://printready.omjayantdeshmukh1009.workers.dev/demo"><strong>Watch the demo</strong></a> ·
   <a href="#try-it-locally">Local setup</a> ·
   <a href="#walkthrough">Walkthrough</a> ·
   <a href="#sarvam-ai">Sarvam AI</a> ·
@@ -30,6 +31,8 @@ An assignment is due tomorrow and the pages are still scattered across your phon
 
 ## Try the public demo
 
+[Watch the two-minute walkthrough with English captions](https://printready.omjayantdeshmukh1009.workers.dev/demo). The original phone recording shows Saaras and Sarvam 105B handling a real Hinglish order. The last screens show the current desk using a separate sample.
+
 [Try the Pune sample](https://printready.omjayantdeshmukh1009.workers.dev/#sample) in your browser. **No sign-in, access code or API key required.**
 
 1. Compare pages 3 and 6. Choose **Remove page 6** to see the quote for two spiral-bound copies drop from **₹126 to ₹122**.
@@ -38,7 +41,7 @@ An assignment is due tomorrow and the pages are still scattered across your phon
 
 The landing page shows sample orders in Hinglish, Hindi, Marathi and English. **Read example aloud** uses your device’s voice. For live Sarvam transcription and free-form orders, open **Quick commands** under **Customer order** and enter a private access code or your own Sarvam API key.
 
-![The PrintReady print desk with a sample job: customer order, page lineup and a ₹126 receipt](assets/screenshots/print-desk.png)
+![The PrintReady print desk with a sample job: customer order, page lineup and a ₹126 receipt](assets/screenshots/desk-current.jpg)
 
 ## The problem
 

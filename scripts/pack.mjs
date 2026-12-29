@@ -3,6 +3,7 @@ import { languages } from "../src/languages.mjs";
 import fs from "node:fs";
 const files = [
   "landing.html",
+  "demo.html",
   "landing.css",
   "landing.mjs",
   "print.mjs",
@@ -23,7 +24,7 @@ const revision = createHash("sha256")
   .update(JSON.stringify(assets))
   .digest("hex")
   .slice(0, 16);
-for (const path of ["/index.html", "/landing.html"]) {
+for (const path of ["/index.html", "/landing.html", "/demo.html"]) {
   assets[path] = assets[path].replace(
     /(src|href)="\/([a-z]+\.(?:mjs|css))"/g,
     '$1="/build/' + revision + '/$2"',

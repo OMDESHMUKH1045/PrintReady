@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en-IN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PrintReady in two minutes · Om Deshmukh</title>
+    <meta
+      name="description"
+      content="See a real Hinglish print order go from a voice note to a checked plan, a corrected quote and a print-ready file."
+    />
+    <link rel="stylesheet" href="/landing.css" />
+    <style>
+      body {
+        margin: 0;
+        background: #faf8ee;
+        color: #003c38;
+      }
+      main {
+        width: min(94%, 1080px);
+        margin: 0 auto 48px;
+      }
+      header,
+      .meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        padding: 18px 0;
+        border-bottom: 1px solid #c1ccc1;
+      }
+      header .cta {
+        font-size: 15px;
+        min-height: 44px;
+      }
+      h1 {
+        font-size: clamp(29px, 4vw, 49px);
+        line-height: 1.12;
+        letter-spacing: -0.05em;
+        margin: 24px 0 16px;
+      }
+      video {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16/9;
+        border-radius: 14px;
+        background: #053631;
+        box-shadow: 0 8px 32px #163d3217;
+      }
+      p {
+        max-width: 75ch;
+        line-height: 1.55;
+        font-size: 17px;
+      }
+      .meta {
+        margin: 18px 0;
+        font-size: 15px;
+      }
+      .meta a,
+      p a {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="/"
+          >PrintReady<span style="color: #f47736">.</span></a
+        ><a class="cta" href="/desk">Try the desk ↗</a>
+      </header>
+      <h1>Six pages. One voice note.</h1>
+      <video
+        controls
+        playsinline
+        preload="metadata"
+        poster="/preview.jpg"
+        aria-label="PrintReady demo, with English captions"
+      >
+        <source src="/PrintReady-Demo.mp4" type="video/mp4" />
+        <track
+          kind="captions"
+          srclang="en"
+          label="English"
+          src="/captions.vtt"
+        />
+      </video>
+      <div class="meta">
+        <span
+          >Om Deshmukh · Sarvam Year-End Hackathon · Stop Procrastinating</span
+        ><a href="/PrintReady-Demo.mp4" download>Download MP4 ↓</a>
+      </div>
+      <p>
+        The phone recording shows a real Hinglish order in an earlier build.
+        Saaras transcribes it and Sarvam 105B asks which pages the customer
+        meant. The final screens show the updated desk and a separate sample you
+        can <a href="/desk">try without a key</a>.
+      </p>
+    </main>
+  </body>
+</html>
