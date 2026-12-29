@@ -8,7 +8,9 @@ flowchart LR
   C -- Yes --> E[Sarvam 105B plan]
   D --> F[Validate plan]
   E --> F
-  F --> G[Operator confirms]
+  F --> J{Open decisions?}
+  J -- Yes --> K[Choose a setting] --> F
+  J -- No --> G[Operator confirms]
   G --> H[Check duplicates and sheets]
   H --> I[Export PDF and job ticket]
 ```
@@ -33,11 +35,13 @@ Quick commands are separated by commas, semicolons or new lines:
 | `spiral binding`, `spiral`, `staple`, `no binding`     | Sets binding per copy                |
 | `remove page 3`, `remove pages 3-5`                    | Removes pages                        |
 
-Hindi and Marathi work without a key only for the exact presets under **Examples**. Other wording needs Sarvam mode.
+**Customer language** selects the example text, clarification prompts and default quote language. In each language the first preset is complete and the second leaves the colour pages open. Both run offline. Other free-form wording needs Sarvam mode.
+
+Try `2 copies, 4 sets, staple` offline. Select a count or type a number from 1 to 99. When more than one setting is unclear, answer one question at a time. Page numbers refer to the original desk lineup. **None** on a colour question means all pages in B&W. On a removal question it keeps every page. **Back** or **Change answer** lets you revise choices. **Edit** returns to the original order. Closing the dialog discards the draft.
 
 ## 3. Confirm the plan
 
-Every order opens a **Confirm changes** dialog with the new ticket and any pages it would remove. Nothing changes until the operator selects **Apply these changes**. The last 20 changes can be undone.
+Every resolved order opens a **Confirm changes** dialog with the new ticket and any pages it would remove. Nothing changes until the operator selects **Apply these changes**. The last 20 changes can be undone.
 
 ## 4. Check the job
 

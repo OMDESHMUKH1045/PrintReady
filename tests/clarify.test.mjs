@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { draft, resolve, recordSetting } from "../src/clarify.mjs";
+import { copyNumber, draft, resolve, recordSetting } from "../src/clarify.mjs";
 import { apply } from "../src/core.mjs";
 import { languages } from "../src/languages.mjs";
 const state = { pages: [1, 2, 3].map((id) => ({ id, rotation: 0 })) };
@@ -20,6 +20,7 @@ test("a decision only changes its field and preserves the initial plan", () => {
   assert.deepEqual(job.pending, ["copies", "colour"]);
   const second = resolve(state, job, 12);
   assert.deepEqual(second.pending, ["colour"]);
+  assert.throws(() => apply(state, second.plan));
   const result = resolve(state, second, [2, 3]);
   assert.deepEqual(result.plan, { ...plan, copies: 12, colour: [2, 3] });
   assert.equal(job.plan.copies, 2);
@@ -100,4 +101,21 @@ test("every customer locale supplies complete decisions, examples and quote labe
       assert.ok(v);
     assert.notEqual(l.sample, l.unclear);
   }
+});
+test("copy counts accept local digits but reject fractions, signs and invalid bounds", () => {
+  for (const pair of [
+    "12",
+    "१२",
+    "১২",
+    "੧੨",
+    "૧૨",
+    "୧୨",
+    "௧௨",
+    "౧౨",
+    "೧೨",
+    "൧൨",
+  ])
+    assert.equal(copyNumber(pair), 12);
+  for (const invalid of ["०", "100", "1.5", "-2", "1e1", ""])
+    assert.equal(copyNumber(invalid), undefined);
 });

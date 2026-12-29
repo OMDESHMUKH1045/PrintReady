@@ -11,16 +11,19 @@ const fields = [
   "front",
   "rotate",
 ];
-export function draft(state, proposal) {
+export function draft(state, proposal, extraDecisions = []) {
   const { needs = [], ...plan } = proposal ?? {};
   if (!Array.isArray(needs) || needs.some((key) => !fields.includes(key)))
     throw Error("Unrecognised decision. Edit the order and try again.");
   apply(state, plan);
-  if (needs.includes("remove") && plan.order.length !== state.pages.length)
+  const pending = fields.filter(
+    (key) => needs.includes(key) || extraDecisions.includes(key),
+  );
+  if (pending.includes("remove") && plan.order.length !== state.pages.length)
     throw Error("Unclear removal. Enter the exact page numbers and retry.");
   return {
-    plan,
-    pending: fields.filter((key) => needs.includes(key)),
+    plan: pending.length ? { ...plan, needs: pending } : plan,
+    pending,
     confirmed: {},
   };
 }
@@ -28,7 +31,7 @@ export function draft(state, proposal) {
 export function resolve(state, job, value) {
   const [key, ...pending] = job.pending;
   if (!key) throw Error("No open decision.");
-  const plan = { ...job.plan };
+  const { needs, ...plan } = job.plan;
   if (key === "remove") {
     if (
       !Array.isArray(value) ||
@@ -41,6 +44,7 @@ export function resolve(state, job, value) {
     if (!plan.order.length) throw Error("Keep at least one page.");
   } else plan[key] = value;
   apply(state, plan);
+  if (pending.length) plan.needs = pending;
   return { plan, pending, confirmed: { ...job.confirmed, [key]: value } };
 }
 
@@ -51,4 +55,18 @@ export function recordSetting(plan, seen, key, value) {
     plan.needs = [...new Set([...(plan.needs || []), key])];
   seen.set(key, value);
   plan[key] = value;
+}
+
+// Accept the decimal digits of each supported script, including a pasted count.
+export function copyNumber(raw) {
+  const digits = raw
+    .trim()
+    .replace(/[०-९০-৯੦-੯૦-૯୦-୯௦-௯౦-౯೦-೯൦-൯]/gu, (digit) => {
+      for (const zero of "०০੦૦୦௦౦೦൦") {
+        const n = digit.codePointAt(0) - zero.codePointAt(0);
+        if (n >= 0 && n <= 9) return String(n);
+      }
+      return digit;
+    });
+  return /^[1-9]\d?$/.test(digits) ? Number(digits) : undefined;
 }

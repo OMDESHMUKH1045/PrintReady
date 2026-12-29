@@ -113,15 +113,17 @@ You can also type short commands such as `All B&W, single-sided, 1 copy, staple`
 | **Sarvam's latest TTS model** | Reads the estimate aloud in English, Hindi or Marathi                    |
 | **Sarvam Prism**              | Checks six settings, one at a time, against the customer's instructions  |
 | **Clef (Token Factory)**      | Reviews one approved preview for colour-sensitive details                |
-| **Sarvam Translate**          | Translates the finishing instructions on a Hindi or Marathi quote        |
+| **Sarvam Translate**          | Translates finishing instructions for quotes in ten Indian languages     |
 
 With Sarvam connected, try these optional actions on the sample job. Each action makes one extra request.
 
 - Choose **Apply order → Double-check with Prism** to see which settings to confirm.
 - Open a page and select **Ink Saver · Clef**. Inspect the preview before sending it. Review the new total and choose whether to change that page's ink.
-- In **Review & export**, choose Hindi or Marathi and select **Translate quote**. Save the customer copy as text. PrintReady inserts the quantities, price and closing confirmation itself.
+- In **Review & export**, choose an Indian language and select **Translate quote**. Save the customer copy as text. PrintReady inserts the quantities, price and closing confirmation itself.
 
-Before planning, PrintReady itself stops orders with two different copy counts, or with vague ranges such as “shuru ke pages”, and asks for the exact numbers. This works in English, Hindi, Marathi and Hinglish without a model or credits.
+**Try a clarification without a key.** Choose a customer language on the desk. In **Examples**, pick the second order, then select **Apply order**. Pick the colour pages and review the estimate. The two copies, double-sided printing and spiral binding stay in place. Only **Apply these changes** modifies the job.
+
+English, Hindi, Marathi, Gujarati, Kannada, Tamil, Telugu, Bengali, Malayalam, Punjabi and Odia have local examples, prompts and answer choices. Free-form orders go to Sarvam 105B in context. It can flag copies, colour, sides, binding, fresh sheets, rotation or removal. The operator answers on the device. Review the ticket even if no questions appear.
 
 Prism is an optional second look, not a guarantee. On 16 unseen orders in a live check, it caught 7 of 9 wrong or unclear plans and questioned 1 of 7 correct ones. Always read the ticket before applying it.
 
@@ -140,7 +142,9 @@ flowchart LR
   T --> P[Sarvam 105B<br/>or quick commands]
   P --> C[Validate]
   L --> C
-  C --> O{Operator<br/>confirms}
+  C --> D{Open decisions?}
+  D -- Yes --> A[Answer one setting] --> C
+  D -- No --> O{Operator<br/>confirms}
   O --> E[Estimate and<br/>sheet preview]
   E --> X[A4 PDF and<br/>job ticket]
   E --> Q[Spoken estimate]
@@ -199,8 +203,8 @@ Original files and filenames stay in the browser. Ink Saver sends one reduced pa
 - PrintReady does not control printers. Copies, duplex, colour and binding are set by hand.
 - The starting rates are examples. **Shop settings** saves rates, shop details and a receipt footer in this browser when local storage is available.
 - Tested in Chromium only. Real customer recordings, other browsers and physical printers are untested.
-- The built-in clarification checks recognise common phrasings, not every wording. Prism can also miss unclear orders, and can question a correct “all colour” or “all black and white” order.
-- The closing sentence of Hindi and Marathi quotes is fixed and approved. The sentences before it are machine translated, so check them with the customer.
+- Free-form clarification depends on the model identifying ambiguity. Offline mode understands the exact examples and documented English commands. Prism can also miss unclear orders, and can question a correct “all colour” or “all black and white” order.
+- Hindi and Marathi have approved closing sentences. The other eight languages still need native-speaker review and live API checks. Always check translated instructions with the customer.
 
 Next steps are on the [roadmap](docs/roadmap.md).
 

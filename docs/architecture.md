@@ -29,8 +29,9 @@ flowchart TB
 
 | File                | Responsibility                                                                        |
 | ------------------- | ------------------------------------------------------------------------------------- |
-| `src/clarify.mjs`   | Questions for contradictory copies and vague page ranges                              |
+| `src/clarify.mjs`   | Validate drafts and resolve typed decisions in the browser                            |
 | `src/core.mjs`      | Pure functions: sheet layout, price, ranges, plan validation, PDF writer, spoken text |
+| `src/languages.mjs` | Examples, decisions, quote labels and fixed confirmation text                         |
 | `src/app.mjs`       | Interface, import, rendering, quick commands, audio, export                           |
 | `src/server.mjs`    | Static assets, request checks, Sarvam requests                                        |
 | `src/guard.mjs`     | Access code check, rate limits and daily cap                                          |

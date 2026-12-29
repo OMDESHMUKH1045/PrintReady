@@ -623,7 +623,8 @@ test("mobile decisions stay local until approval, with optional Prism and undo",
   await press(page, "4");
   await press(page, "Continue");
   await press(page, "Back");
-  await press(page, "3");
+  assert.equal(await page.locator(".decision input").inputValue(), "4");
+  await page.locator(".decision input").fill("३");
   await press(page, "Continue");
   await press(page, "2");
   await press(page, "5");
@@ -631,7 +632,11 @@ test("mobile decisions stay local until approval, with optional Prism and undo",
   assert.equal(await page.textContent("#total"), "₹126");
   assert.equal(requests.length, 1);
   await press(page, "Change answer");
-  await press(page, "None");
+  assert.equal(
+    await page.locator(".decision .selection").textContent(),
+    "2, 5",
+  );
+  await press(page.locator(".decision"), "None");
   await press(page, "Review order");
   await press(page, "Double-check with Prism");
   await page.getByText("How many copies did the customer request?").waitFor();

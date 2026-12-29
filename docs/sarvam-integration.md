@@ -9,7 +9,7 @@
 | Sarvam's latest TTS model | Reads the estimate in English, Hindi or Marathi         | `text-to-speech`      | 90 s    |
 | Sarvam Prism              | Checks print settings before confirmation               | `v2/systemone`        | 65 s    |
 | Clef                      | Assesses colour detail in an approved preview           | `v2/systemone`        | 65 s    |
-| Sarvam Translate          | Translates the quote instructions into Hindi or Marathi | `translate`           | 65 s    |
+| Sarvam Translate          | Translates quote instructions into ten Indian languages | `translate`           | 65 s    |
 
 All requests go through `src/server.mjs`.
 
@@ -29,20 +29,17 @@ Three safeguards apply to its reply:
 
 ## Clarification checks
 
-Before an order is planned, `clarify()` looks for two problems that need no model:
+Connected orders go directly to Sarvam 105B with a customer language preference. The planner should retain clear settings, resolve explicit corrections in context and report only unanswered decisions in `needs`. Each card changes one validated field on a draft. Removal decisions come first so later cards show only retained page IDs. Unsupported requests, invalid settings and free-text questions still require an edit. A missing decision can escape detection if the model guesses a valid value.
 
-- **Contradictory copies**, such as "2 copies, 4 sets". Corrections such as "2 copies, no wait, 3 copies" and multiples such as "2 sets of 3 copies" are allowed.
-- **Vague page ranges**, such as "the first few pages", "shuru ke pages", "कुछ पेज" or "सुरुवातीची पाने", when the order asks to do something to them.
-
-The operator sees a question, the order text stays in place, and nothing is sent to Sarvam. The checks also run on quick commands. They stay quiet when unsure and never change a plan. Number words are understood up to ten.
+The desk also checks conflicts within the exact quick command grammar. It does not guess intent from individual words. In Quick commands mode both example orders for each language work offline. In Sarvam mode the same examples go through planning. Card answers need no second planning request. The review ticket is always required.
 
 ## Optional checks
 
 [Prism and Clef](https://docs.sarvam.ai/api/token-factory/decisions-api) answer yes/no questions. The cutoffs below are prototype settings. They have not been calibrated against real print orders.
 
-- Prism answers six separate questions: pages, colour, copies, sides, fresh sheets and binding. Each question names the current and proposed value of one setting. Prism receives the customer's text and these questions, but no files or filenames. Each score below 0.8 prompts a question for the operator. Review the ticket even when no warning appears.
+- Prism answers six separate questions: pages, colour, copies, sides, fresh sheets and binding. Each question names the current and proposed value of one setting. Prism receives the customer's text, validated answers to any cards and these questions. It receives no files or filenames. Each score below 0.8 prompts a question for the operator. Review the ticket even when no warning appears.
 - Clef estimates whether grayscale printing would lose important detail in a single preview. A score at or below 0.2 suggests B&W, at or above 0.8 suggests colour, and anything between those values calls for manual review. Fine details may disappear in the preview. Only an explicit choice changes the job. Undo restores it.
-- Translate receives English instructions generated from sides, alignment and binding. The server refuses a translation that contains any digit, then adds a fixed Hindi or Marathi sentence asking the customer to confirm the settings and price. The browser adds the estimate, copies, sheet count and ink counts across all copies. Review the wording before sharing the text file.
+- Translate receives English instructions generated from sides, alignment and binding. The server refuses a translation that contains any digit, then adds a fixed sentence in the selected language asking the customer to confirm the settings and price. The browser adds the estimate, copies, sheet count and ink counts across all copies. Review the wording before sharing the text file.
 
 ## Spoken estimates
 
@@ -96,15 +93,15 @@ The tuning orders include the original 12, where correct plans questioned fell f
 Known mistakes:
 
 - Prism can answer the same request differently. An order for two copies ("do copies") with a plan for one copy scored 0.27 in nine of ten repeats and 0.87 in the other, which passes without a question. The ticket must always be read.
-- "Print two copies, 4 sets total" is accepted as two copies. The earlier version questioned it, along with nearly everything else. The clarification check below now stops this order first.
-- "Shuru ke pages colour mein" (the first pages in colour) is accepted as pages 1 and 2. Prism asks about fresh sheets instead. The clarification check now stops this order too.
+- "Print two copies, 4 sets total" is accepted as two copies. The earlier version questioned it, along with nearly everything else.
+- "Shuru ke pages colour mein" (the first pages in colour) is accepted as pages 1 and 2. Prism asks about fresh sheets instead.
 - Correct "all colour" and "all black and white" plans get an unneeded colour question. Prism scores a complete and an incomplete "all colour" plan almost the same.
 
 All orders were written for this project and use five pages. No order came from a real customer.
 
 ### 28 December 2026: clarification checks
 
-These checks run on the device and never call Sarvam, so the results are repeatable. The [54 orders](../tests/fixtures/unclear-orders.json) cover English, Hindi, Marathi and Hinglish.
+**Historical results for the retired device-side rules.** These figures do not evaluate the current planner or cards. The [54 orders](../tests/fixtures/unclear-orders.json) cover English, Hindi, Marathi and Hinglish.
 
 | Orders                     | Unclear orders stopped | Clear orders wrongly stopped |
 | -------------------------- | ---------------------- | ---------------------------- |
@@ -128,6 +125,9 @@ The two unclear orders that Prism missed led to these checks, so they do not cou
 The spoken estimates used voices picked for this check, not the hosted demo's settings. The other translated sentences come from the model and can vary between runs.
 
 ## Checks to run with a live key
+
+- [ ] Retest the revised planner with unseen orders, corrections and file-specific requests.
+- [ ] Review prompts and translated quotes with native speakers in all eight new languages. Check the quantities, finishing instructions and totals.
 
 - [x] English, Hindi and mixed-language orders give correct plans
 - [x] Unclear or contradictory orders return a question

@@ -33,6 +33,7 @@ Turns an instruction into a proposed plan with Sarvam 105B.
 ```json
 {
   "text": "First 2 pages colour, two copies",
+  "language": "en-IN",
   "current": {
     "order": [1, 2, 3],
     "colour": [],
@@ -47,24 +48,25 @@ Turns an instruction into a proposed plan with Sarvam 105B.
 }
 ```
 
-`text` can be up to 1,500 characters and the whole body up to 12,000. The response has the same shape as `current`:
+`text` can be up to 1,500 characters and the whole body up to 12,000. The optional `language` is the customer language preference. Mixed orders are welcome. The reply contains a complete proposed plan and may include a `needs` array. For example, `"needs": ["colour", "copies"]` asks for two decisions while preserving the other settings. Leave valid values in the unresolved fields. For an ambiguous removal keep every page until the operator picks the IDs.
 
-| Field       | Meaning                                               |
-| ----------- | ----------------------------------------------------- |
-| `order`     | Pages to keep, in order. A missing page is removed    |
-| `colour`    | Pages printed in colour. All others are B&W           |
-| `front`     | Pages that must start on a fresh sheet                |
-| `rotate`    | Pages to turn 90° clockwise                           |
-| `copies`    | 1 to 99                                               |
-| `duplex`    | `true` for double-sided                               |
-| `binding`   | `none`, `staple` or `spiral`                          |
-| `questions` | Anything unclear. If present, the plan is not applied |
+| Field       | Meaning                                                                                  |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| `order`     | Pages to keep, in order. A missing page is removed                                       |
+| `colour`    | Pages printed in colour. All others are B&W                                              |
+| `front`     | Pages that must start on a fresh sheet                                                   |
+| `rotate`    | Pages to turn 90° clockwise                                                              |
+| `copies`    | 1 to 99                                                                                  |
+| `duplex`    | `true` for double-sided                                                                  |
+| `binding`   | `none`, `staple` or `spiral`                                                             |
+| `needs`     | A subset of `copies`, `colour`, `duplex`, `binding`, `front`, `rotate`, `remove`         |
+| `questions` | Free-text problems that require editing the order. A nonempty array prevents application |
 
 The server returns the model's JSON as received. Callers must validate it, as the app does with `apply()`.
 
 ## `POST /api/check`
 
-Send `text`, `current` and `proposed` using the plan structure above. Page IDs are one-based. The server forwards only the instruction and validated print settings. Returns `scores` keyed by `pages`, `ink`, `copies`, `duplex`, `front` and `binding`, each between 0 and 1. Higher values indicate closer agreement.
+Send `text`, `current` and `proposed` using the plan structure above. Page IDs are one-based. Optional `confirmed` contains the decision codes answered locally. The server derives these answers from the validated settings and appends them to the instruction for Prism. Returns `scores` keyed by `pages`, `ink`, `copies`, `duplex`, `front` and `binding`, each between 0 and 1. Higher values indicate closer agreement.
 
 ## `POST /api/ink`
 
@@ -72,7 +74,7 @@ Send `consent: true` and `image`, a single JPEG data URI up to 400,000 character
 
 ## `POST /api/translate`
 
-Send `language` (`hi-IN` or `mr-IN`), `binding` (`none`, `staple` or `spiral`), and booleans `duplex` and `blank` (has blank sides). Returns `text` with translated finishing instructions and a fixed request to confirm the settings and price. Prices and counts stay in the browser.
+Send `language` (`hi-IN`, `mr-IN`, `gu-IN`, `kn-IN`, `ta-IN`, `te-IN`, `bn-IN`, `ml-IN`, `pa-IN` or `od-IN`), `binding` (`none`, `staple` or `spiral`), and booleans `duplex` and `blank` (has blank sides). Returns `text` with translated finishing instructions and a fixed request to confirm the settings and price. Prices and counts stay in the browser.
 
 ## `POST /api/speak`
 

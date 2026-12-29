@@ -18,7 +18,7 @@ import {
   apply,
   spokenQuote,
 } from "./core.mjs";
-import { draft, resolve, recordSetting } from "./clarify.mjs";
+import { copyNumber, draft, resolve, recordSetting } from "./clarify.mjs";
 import { languages, htmlLanguage } from "./languages.mjs";
 const $ = (id) => document.getElementById(id),
   box = $("body"),
@@ -920,7 +920,7 @@ function quick(text) {
     .map((s) => s.trim())
     .filter(Boolean)) {
     let m;
-    if ((m = c.match(/^(\d+) (?:cop(?:y|ies)|sets?)$/))) {
+    if ((m = c.match(/^(\d+) (?:cop(?:y|ies)|sets?)(?: total)?$/))) {
       if (+m[1] < 1 || +m[1] > 99) throw Error("Choose 1–99 copies.");
       set("copies", Number(m[1]));
     } else if ((m = c.match(/^first (\d+) pages? colou?r$/))) {
@@ -975,9 +975,12 @@ function orderLine(text) {
   );
 }
 
-function showDraft(job, text, previous = []) {
+function showDraft(job, text, previous = [], saved) {
   const { plan, pending, confirmed } = job;
-  const back = () => showDraft(previous.at(-1), text, previous.slice(0, -1));
+  const back = () => {
+    const last = previous.at(-1);
+    showDraft(last, text, previous.slice(0, -1), confirmed[last.pending[0]]);
+  };
   if (!pending.length) {
     proposed(
       { ...apply(state, plan), kept: state.kept },
@@ -1011,6 +1014,8 @@ function showDraft(job, text, previous = []) {
   const choices = el("div", "", "decisionChoices", card);
   let value;
   const controls = [];
+  const selection = el("div", "", "selection", card);
+  selection.setAttribute("role", "status");
   function choice(label, v, fn) {
     const b = button(label, fn, "", choices);
     b.setAttribute("aria-pressed", "false");
@@ -1023,6 +1028,11 @@ function showDraft(job, text, previous = []) {
         "aria-pressed",
         String(Array.isArray(v) ? v.includes(n) : v === n),
       );
+    selection.textContent = Array.isArray(v)
+      ? v.length
+        ? v.join(", ")
+        : l.none
+      : "";
     next.disabled = v === undefined;
     $("error").textContent = "";
   }
@@ -1032,10 +1042,16 @@ function showDraft(job, text, previous = []) {
     input.inputMode = "numeric";
     input.placeholder = "1–99";
     input.setAttribute("aria-label", l.questions.copies);
-    input.oninput = () =>
-      choose(/^[1-9]\d?$/.test(input.value) ? Number(input.value) : undefined);
+    if (saved !== undefined) input.value = String(saved);
+    input.oninput = () => {
+      const count = copyNumber(input.value);
+      choose(count);
+      input.setAttribute("aria-invalid", String(count === undefined));
+      if (count === undefined) selection.textContent = "1–99";
+    };
     for (const n of [1, 2, 3, 4, 5])
       choice(String(n), n, () => {
+        input.removeAttribute("aria-invalid");
         input.value = String(n);
         choose(n);
       });
@@ -1083,6 +1099,7 @@ function showDraft(job, text, previous = []) {
   );
   next.lang = card.lang;
   next.disabled = true;
+  if (saved !== undefined) choose(saved);
   heading.tabIndex = -1;
   heading.focus({ preventScroll: true });
 }
@@ -1256,7 +1273,7 @@ $("apply").onclick = () =>
           })),
         })
       : quick(text);
-    const job = draft(state, plan);
+    const extraDecisions = [];
     // Only compare with the offline grammar if the whole instruction parses.
     // Free-form orders always reach planning, including corrections.
     if (connected()) {
@@ -1266,10 +1283,9 @@ $("apply").onclick = () =>
       } catch {
         /* free-form */
       }
-      for (const field of exact?.needs || [])
-        if (!job.pending.includes(field)) job.pending.push(field);
+      for (const field of exact?.needs || []) extraDecisions.push(field);
     }
-    showDraft(job, text);
+    showDraft(draft(state, plan, extraDecisions), text);
   });
 async function speech(blob) {
   await busy("Transcribing with Saaras…", async () => {

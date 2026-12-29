@@ -12,7 +12,7 @@ No test calls Sarvam or needs a key. Once Chromium is installed, the tests need 
 | File                            | Covers                                                                                                                     |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `tests/desk.test.mjs`           | Sample price, duplex layout, ranges, plan rejection, spoken estimates                                                      |
-| `tests/clarify.test.mjs`        | Contradictory copies and vague page ranges in four languages, and clear orders left alone                                  |
+| `tests/clarify.test.mjs`        | Draft validation, local decisions, conflicting commands, language resources and retained page IDs                          |
 | `tests/pdf.test.mjs`            | PDF structure, empty jobs, rounding, repeated fresh sheets                                                                 |
 | `tests/server.test.mjs`         | Request limits, headers, decoders, Sarvam request format, upstream failures, separate Prism questions, fixed quote wording |
 | `tests/guard.test.mjs`          | Access code, visitor limits, daily cap and local-only access                                                               |
@@ -20,7 +20,7 @@ No test calls Sarvam or needs a key. Once Chromium is installed, the tests need 
 
 The browser suite re-imports an exported PDF to prove that it can be read, and fails on unexpected console errors.
 
-`tests/fixtures/` holds two small synthetic scans, one compressed with JPEG 2000 and one with JBIG2. They were made for this project and contain only plain rectangles. It also holds `prism-orders.json`, 42 invented orders labelled with the setting Prism should question. The automated tests check that these orders form valid requests. They cannot check Prism's judgement, because its replies are simulated. `unclear-orders.json` holds 54 more for the clarification checks, which do run in full.
+`tests/fixtures/` holds two small synthetic scans, one compressed with JPEG 2000 and one with JBIG2. They were made for this project and contain only plain rectangles. It also holds `prism-orders.json`, 42 invented orders labelled with the setting Prism should question. The automated tests check that these orders form valid requests. They cannot check Prism's judgement, because its replies are simulated. `unclear-orders.json` preserves the 54 historical examples used to evaluate the retired phrase rules. Those results do not measure the new planner. The browser suite exercises offline presets in eleven languages, mobile decisions, revision, cancellation, undo, optional Prism and a Tamil quote. Mock responses test the integration. Live linguistic quality still needs review.
 
 ## Live Sarvam check
 
