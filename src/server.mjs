@@ -337,7 +337,13 @@ export default {
     if (
       req.method !== "POST" ||
       req.headers.get("x-printready") !== "1" ||
-      !["/api/plan", "/api/listen", "/api/speak", ...extras].includes(path)
+      ![
+        "/api/plan",
+        "/api/listen",
+        "/api/dictate",
+        "/api/speak",
+        ...extras,
+      ].includes(path)
     )
       return reply({ error: "Unsupported request." }, 400);
     if (+req.headers.get("content-length") > 1600000)
@@ -373,19 +379,42 @@ export default {
         endpoint = path === "/api/translate" ? "translate" : "v2/systemone";
         headers["Content-Type"] = "application/json";
         body = JSON.stringify(extra);
-      } else if (path === "/api/listen") {
+      } else if (path === "/api/listen" || path === "/api/dictate") {
         let bytes = await req.arrayBuffer();
         if (
+          bytes.byteLength < 44 ||
           bytes.byteLength > 970000 ||
           String.fromCharCode(...new Uint8Array(bytes, 0, 4)) !== "RIFF"
         )
           return reply({ error: "Use WAV up to 30 seconds." }, 422);
         body = new FormData();
         body.set("file", new Blob([bytes], { type: "audio/wav" }), "order.wav");
-        body.set("model", "saaras:v4");
-        body.set("mode", "codemix");
-        body.set("language_code", "unknown");
-        endpoint = "speech-to-text";
+        if (path === "/api/dictate") {
+          endpoint = "v2/dictate";
+          body.set("mode", "codemix");
+          body.set("language_code", "auto");
+          body.set(
+            "style",
+            JSON.stringify({
+              preset: "clean",
+              rules:
+                "Keep this print order in its original languages. Preserve every page range, correction, copy count, negation and uncertainty. Do not infer settings or resolve contradictions.",
+            }),
+          );
+          body.set(
+            "vocabulary",
+            JSON.stringify([
+              { word: "duplex" },
+              { word: "spiral binding" },
+              { word: "A4" },
+            ]),
+          );
+        } else {
+          body.set("model", "saaras:v4");
+          body.set("mode", "codemix");
+          body.set("language_code", "unknown");
+          endpoint = "speech-to-text";
+        }
       } else {
         const data = await req.json();
         if (
@@ -485,7 +514,23 @@ export default {
       }
       if (path === "/api/speak" && j.audios?.[0])
         return reply({ audio: j.audios[0], warning: !!j.warnings?.length });
-      if (j.transcript) return reply({ text: j.transcript });
+      if (path === "/api/dictate" || path === "/api/listen") {
+        if (
+          typeof j.transcript !== "string" ||
+          !j.transcript.trim() ||
+          j.transcript.length > 1500
+        )
+          throw Error();
+        if (
+          path === "/api/dictate" &&
+          !j.degraded &&
+          typeof j.text === "string" &&
+          j.text.trim() &&
+          j.text.length <= 1500
+        )
+          return reply({ text: j.transcript, clean: j.text });
+        return reply({ text: j.transcript });
+      }
       throw Error();
     } catch {
       return reply(

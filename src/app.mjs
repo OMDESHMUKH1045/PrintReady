@@ -120,6 +120,13 @@ customer.onchange = () => {
   input.placeholder = languages[customer.value].sample;
   input.lang = htmlLanguage(customer.value);
 };
+for (let i = 0; i < 86; i++) {
+  const bar = el("i", "", "", $("signal"));
+  bar.style.height =
+    Math.round(6 + 28 * Math.abs(Math.sin(i * 1.7) * Math.sin(i * 0.21 + 1))) +
+    "px";
+  bar.style.animationDelay = -(i % 11) * 0.06 + "s";
+}
 function start(useSample) {
   state = fresh();
   history = [];
@@ -127,16 +134,6 @@ function start(useSample) {
   if (sample) {
     state.pages = samplePages();
     state = apply(state, quick(example));
-    if (!$("heroArt").children.length) {
-      for (const i of [1, 4, 0])
-        $("heroArt").append(show({ ...state.pages[i], colour: true }));
-      const wave = el("span", "", "wave", $("heroArt"));
-      for (let i = 0; i < 20; i++)
-        el("i", "", "", wave).style.height =
-          Math.round(
-            5 + 18 * Math.abs(Math.sin(i * 1.7) * Math.sin(i * 0.43 + 1)),
-          ) + "px";
-    }
   }
   $("instruction").value = sample ? languages[customer.value].sample : "";
   message("");
@@ -194,6 +191,7 @@ function render() {
     ? "Try the sample or start with your own files."
     : "Check the pages, set print options and review your quote.";
   $("visual").hidden = !sample;
+  $("clarifyDemo").hidden = !sample || connected();
   $("minus").disabled = state.copies <= 1;
   $("plus").disabled = state.copies >= 99;
   $("add").lastChild.textContent = sample ? "Use my files" : "Add files";
@@ -1121,7 +1119,47 @@ function proposed(next, text, plan, confirmed, back) {
       "Will remove " + removed.map((p) => p.name + " p" + p.num).join(", "),
       "danger",
     );
-  el("div", ticket(next), "receipt");
+  const compare = el("table", "", "compare");
+  const row = el("tr", "", "", el("thead", "", "", compare));
+  for (const title of ["Setting", "Current", "Proposed"])
+    el("th", title, "", row).scope = "col";
+  const rows = el("tbody", "", "", compare);
+  const total = (s) => quote(s, rates).sum;
+  const numbers = (s, test) =>
+    s.pages.flatMap((p, i) => (test(p) ? [i + 1] : [])).join(", ") || "None";
+  for (const [name, read] of [
+    ["Pages", (s) => s.pages.length],
+    ["Colour pages", (s) => numbers(s, (p) => p.colour)],
+    ["Copies", (s) => s.copies],
+    ["Sides", (s) => (s.duplex ? "Double" : "Single")],
+    ["Binding", (s) => s.binding[0].toUpperCase() + s.binding.slice(1)],
+    ["Total", (s) => money(total(s))],
+  ]) {
+    const tr = el("tr", "", "", rows),
+      a = read(state),
+      b = read(next);
+    el("th", name, "", tr).scope = "row";
+    el("td", a, "", tr);
+    el("td", b, a === b ? "" : "changed", tr);
+  }
+  const delta = Math.round((total(next) - total(state)) * 100) / 100;
+  if (delta !== 0)
+    el(
+      "p",
+      (delta < 0 ? "Save " : "Extra cost ") +
+        money(Math.abs(delta)) +
+        " on this order.",
+      "difference",
+    );
+  const detail = el("details");
+  detail.open = next.pages.some(
+    (p, i) =>
+      p.id !== state.pages[i]?.id ||
+      p.rotation !== state.pages[i]?.rotation ||
+      p.front !== state.pages[i]?.front,
+  );
+  el("summary", "Page order & job ticket", "", detail);
+  el("div", ticket(next), "receipt", detail);
   if (back) button("Change answer", back, "wide");
   if (connected()) checkPlan(text, plan, confirmed);
   button(
@@ -1135,6 +1173,7 @@ function proposed(next, text, plan, confirmed, back) {
 }
 const connected = () => !!(server || key || code);
 function mode() {
+  $("clarifyDemo").hidden = !sample || connected();
   $("mode").textContent = connected() ? "Sarvam mode" : "Quick commands";
 }
 fetch("/api/status")
@@ -1149,7 +1188,7 @@ $("settings").onclick = () => {
   open("Sarvam settings");
   el(
     "p",
-    "Use Saaras for audio and Sarvam 105B for planning. Check orders with Prism, review ink with Clef, translate quotes or hear spoken estimates.",
+    "Choose Saaras for transcription or Dictate for a cleaned-up version alongside the original. Sarvam 105B plans the job. Check orders with Prism, review ink with Clef, translate quotes or hear spoken estimates.",
   );
   el(
     "p",
@@ -1215,15 +1254,16 @@ $("settings").onclick = () => {
   );
 };
 async function api(route, data) {
+  const audio = route === "listen" || route === "dictate";
   let r = await fetch("/api/" + route, {
     method: "POST",
     headers: {
       "X-PrintReady": "1",
       ...(key ? { "X-Sarvam-Key": key } : {}),
       ...(code ? { "X-PrintReady-Code": encodeURIComponent(code) } : {}),
-      "Content-Type": route === "listen" ? "audio/wav" : "application/json",
+      "Content-Type": audio ? "audio/wav" : "application/json",
     },
-    body: route === "listen" ? data : JSON.stringify(data),
+    body: audio ? data : JSON.stringify(data),
     signal: AbortSignal.timeout(route === "speak" ? 100000 : 75000),
   });
   let obj = await r
@@ -1255,6 +1295,11 @@ $("guide").onclick = () => {
       "wide",
     );
   }
+};
+$("clarifyDemo").onclick = () => {
+  if (!sample || connected()) return;
+  $("instruction").value = languages[customer.value].unclear;
+  $("apply").click();
 };
 $("apply").onclick = () =>
   busy("Checking your order…", async () => {
@@ -1288,42 +1333,74 @@ $("apply").onclick = () =>
     showDraft(draft(state, plan, extraDecisions), text);
   });
 async function speech(blob) {
-  await busy("Transcribing with Saaras…", async () => {
-    if (blob.size > 12e6) throw Error("Use an audio clip under 12 MB.");
-    let ctx = new OfflineAudioContext(1, 1, 16000),
-      buf = await ctx.decodeAudioData(await blob.arrayBuffer());
-    if (buf.duration > 30) throw Error("Trim your clip to 30 seconds.");
-    let data = buf.getChannelData(0),
-      b = new ArrayBuffer(44 + data.length * 2),
-      v = new DataView(b);
-    function word(i, s) {
-      for (let c of s) v.setUint8(i++, c.charCodeAt(0));
-    }
-    word(0, "RIFF");
-    word(8, "WAVEfmt ");
-    word(36, "data");
-    for (let [i, n] of [
-      [4, b.byteLength - 8],
-      [16, 16],
-      [24, 16000],
-      [28, 32000],
-      [40, b.byteLength - 44],
-    ])
-      v.setUint32(i, n, true);
-    for (let [i, n] of [
-      [20, 1],
-      [22, 1],
-      [32, 2],
-      [34, 16],
-    ])
-      v.setUint16(i, n, true);
-    data.forEach((n, i) =>
-      v.setInt16(44 + i * 2, Math.min(1, Math.max(-1, n)) * 32767, true),
-    );
-    let result = await api("listen", b);
-    $("instruction").value = result.text;
-    message("Check your transcript, then apply the order.");
-  });
+  const route = $("voiceMode").value;
+  await busy(
+    route === "listen"
+      ? "Transcribing with Saaras…"
+      : "Preparing both versions with Dictate…",
+    async () => {
+      if (blob.size > 12e6) throw Error("Use an audio clip under 12 MB.");
+      let ctx = new OfflineAudioContext(1, 1, 16000),
+        buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+      if (buf.duration > 30) throw Error("Trim your clip to 30 seconds.");
+      let data = buf.getChannelData(0),
+        b = new ArrayBuffer(44 + data.length * 2),
+        v = new DataView(b);
+      function word(i, s) {
+        for (let c of s) v.setUint8(i++, c.charCodeAt(0));
+      }
+      word(0, "RIFF");
+      word(8, "WAVEfmt ");
+      word(36, "data");
+      for (let [i, n] of [
+        [4, b.byteLength - 8],
+        [16, 16],
+        [24, 16000],
+        [28, 32000],
+        [40, b.byteLength - 44],
+      ])
+        v.setUint32(i, n, true);
+      for (let [i, n] of [
+        [20, 1],
+        [22, 1],
+        [32, 2],
+        [34, 16],
+      ])
+        v.setUint16(i, n, true);
+      data.forEach((n, i) =>
+        v.setInt16(44 + i * 2, Math.min(1, Math.max(-1, n)) * 32767, true),
+      );
+      const result = await api(route, b);
+      function insert(text) {
+        $("instruction").value = text;
+        modal.close();
+        message("Check your transcript, then apply the order.");
+        $("instruction").focus();
+      }
+      if (route === "listen") return insert(result.text);
+      open("Review voice note");
+      el(
+        "p",
+        "Check page numbers, corrections and copy counts. Choose a version to edit before applying.",
+        "hint",
+      );
+      el("h3", "Original transcript");
+      el("p", result.text, "receipt").dir = "auto";
+      button("Use original", () => insert(result.text), "wide");
+      if (result.clean && result.clean !== result.text) {
+        el("h3", "Cleaned by Dictate");
+        el("p", result.clean, "receipt").dir = "auto";
+        button("Use cleaned order", () => insert(result.clean), "primary wide");
+      } else
+        el(
+          "p",
+          result.clean
+            ? "Both versions match."
+            : "Only the original transcript is available.",
+          "hint",
+        );
+    },
+  );
 }
 $("audioBtn").onclick = () =>
   connected() ? $("audio").click() : $("settings").click();
@@ -1347,10 +1424,14 @@ $("record").onclick = async () => {
     rec.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
       clearTimeout(timer);
+      $("signal").classList.remove("recording");
+      $("voiceMode").disabled = false;
       $("record").textContent = "Record";
       speech(new Blob(data, { type: rec.mimeType }));
     };
     rec.start();
+    $("signal").classList.add("recording");
+    $("voiceMode").disabled = true;
     $("record").textContent = "Stop";
     message(
       "Recording up to 29 seconds. Stopping sends audio for transcription.",

@@ -1300,3 +1300,367 @@ dialog .decision button[aria-pressed="true"]:not(.primary) {
   padding-inline-start: 10px;
   border-inline-start: 3px solid var(--orange);
 }
+
+/* Compact desk. The printed quotation keeps its existing paper styles. */
+@media screen {
+  header {
+    background: #fff;
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    color: inherit;
+    text-decoration: none;
+  }
+  #shop {
+    color: var(--ink);
+  }
+  #shop:hover:not(:disabled) {
+    background: #edf5f1;
+  }
+  #reset {
+    background: #003c38;
+    border-color: #003c38;
+  }
+  #reset:hover {
+    background: #116358;
+  }
+  .hero {
+    background: none;
+    box-shadow: none;
+  }
+  .hero .wrap {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 24px 0 16px;
+  }
+  .hero h1 {
+    margin: 0;
+    order: -1;
+    font-size: clamp(28px, 3vw, 36px);
+    letter-spacing: -1.4px;
+    color: var(--ink);
+  }
+  .hero .label {
+    color: #22584b;
+    background: #dfeee6;
+    border-radius: 20px;
+    padding: 5px 10px;
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+    font-family: inherit;
+  }
+  .hero .label::before {
+    content: "";
+    background: #358167;
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+  }
+  .hero p {
+    margin-left: auto;
+    max-width: none;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  main.wrap {
+    padding-top: 0;
+  }
+  .order {
+    background: linear-gradient(122deg, #003733, #114e4b);
+    border: 0;
+    color: #fff;
+  }
+  .order button:not(.primary):not(#settings) {
+    color: #fff;
+    background: #ffffff0a;
+    border-color: #ffffff50;
+  }
+  .order button.flat:not(#settings) {
+    background: none;
+    border-color: transparent;
+    color: #d6f7e9;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .order button:not(.primary):not(#settings):hover {
+    background: #ffffff22;
+  }
+  #apply {
+    color: #082e2c;
+    background: #ff925b;
+    border-color: #ff925b;
+  }
+  #apply:hover {
+    background: #ffb080;
+  }
+  #notice {
+    color: #103833;
+  }
+  #notice.problem {
+    color: #8e2b0c;
+  }
+  .order :focus-visible {
+    outline-color: #ffc398;
+  }
+  #instruction {
+    background: #fafffc;
+    border: 0;
+    color: #103333;
+    font-size: 16px;
+    min-height: 68px;
+    margin: 2px 0 12px;
+  }
+  .orderLanguage {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 0;
+  }
+  .orderLanguage div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  .orderLanguage select {
+    flex: 1;
+    min-width: 0;
+    background: #164d48;
+    border-color: #66908b;
+    color: white;
+    padding: 8px;
+  }
+  .orderLanguage option {
+    background: white;
+    color: #123634;
+  }
+  .orderLanguage label {
+    color: #c4e1d8;
+    font-size: 13px;
+  }
+  .samples {
+    gap: 14px;
+  }
+  .samples button {
+    padding-inline: 2px;
+  }
+  .sound {
+    height: 42px;
+    display: flex;
+    align-items: center;
+    gap: clamp(1px, 0.27vw, 4px);
+    margin: 5px 0 8px;
+  }
+  .sound i {
+    flex: 1;
+    background: #8fd4c1;
+    border-radius: 4px;
+  }
+  .sound i:nth-child(-n + 23) {
+    background: #ff9b65;
+  }
+  .sound.recording i {
+    animation: level 0.64s ease-in-out infinite alternate;
+  }
+  @keyframes level {
+    from {
+      transform: scaleY(0.35);
+    }
+    to {
+      transform: scaleY(1.2);
+    }
+  }
+  #rail {
+    background: white;
+    border: 1px solid var(--line);
+    padding: 14px;
+    border-radius: 16px;
+    min-width: 0;
+  }
+  .quoteBar {
+    margin-bottom: 12px;
+  }
+  .slip {
+    margin-inline: 12px;
+    padding: 18px 14px;
+  }
+  .slip #foot {
+    font-size: 13px;
+  }
+  .slip #foot:after {
+    content: "";
+    display: block;
+    width: 116px;
+    height: 26px;
+    background: repeating-linear-gradient(
+      90deg,
+      #173837 0 2px,
+      transparent 2px 4px,
+      #173837 4px 5px,
+      transparent 5px 8px,
+      #173837 8px 12px,
+      transparent 12px 13px,
+      #173837 13px 14px,
+      transparent 14px 18px
+    );
+    margin: 14px auto 0;
+  }
+  #rail .ticket {
+    padding: 16px 0 0;
+    border: none;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .compare {
+    table-layout: fixed;
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px;
+  }
+  .compare th,
+  .compare td {
+    font-weight: 450;
+    text-align: left;
+    vertical-align: top;
+    padding: 9px 4px;
+    overflow-wrap: anywhere;
+    border-bottom: 1px solid #80999552;
+  }
+  .compare th:first-child {
+    width: 36%;
+  }
+  .compare thead th,
+  .compare tr:last-child > * {
+    font-weight: 700;
+  }
+  .compare .changed,
+  .difference {
+    background: #def4eb;
+    color: #055842;
+    font-weight: 700;
+  }
+  .difference {
+    padding: 8px 12px;
+    border-radius: 8px;
+  }
+  dialog summary {
+    cursor: pointer;
+    padding: 10px 0;
+    font-weight: 650;
+  }
+  dialog .receipt {
+    overflow-wrap: anywhere;
+    max-height: 35vh;
+    overflow: auto;
+  }
+  @media (max-width: 960px) {
+    .hero p {
+      display: none;
+    }
+    .orderLanguage select {
+      flex-basis: 100%;
+      font-size: 14px;
+    }
+    .orderLanguage div {
+      gap: 4px;
+    }
+  }
+  @media (max-width: 760px) {
+    .hero .wrap {
+      padding: 16px 0 14px;
+      gap: 8px;
+    }
+    .order {
+      padding: 14px;
+    }
+    .orderLanguage {
+      gap: 6px;
+    }
+    .orderLanguage select {
+      padding: 6px 2px;
+      font-size: 13px;
+    }
+    .samples {
+      justify-content: start !important;
+      gap: 8px !important;
+    }
+    .samples button {
+      font-size: 13px;
+      padding: 4px;
+    }
+    .order .row:first-child {
+      gap: 5px;
+    }
+    .order h2 {
+      font-size: 17px;
+    }
+    #rail {
+      margin: 0;
+      max-width: none;
+    }
+  }
+  @media (max-width: 460px) {
+    #apply {
+      width: 100%;
+    }
+    .order .group:not(.samples) {
+      width: 100%;
+    }
+    #record {
+      flex: 1;
+    }
+    .orderLanguage label {
+      font-size: 12px;
+    }
+  }
+  @media (max-width: 350px) {
+    .order h2 {
+      font-size: 15px;
+    }
+    #settings {
+      padding-inline: 5px;
+    }
+    .samples button,
+    #visual {
+      font-size: 12px;
+    }
+    .brand {
+      font-size: 18px;
+    }
+    .orderLanguage select {
+      font-size: 12px;
+    }
+    .hero .label {
+      padding: 4px 6px;
+    }
+    .compare {
+      font-size: 13px;
+    }
+  }
+  @media (prefers-color-scheme: dark) {
+    .hero {
+      background: #103632;
+    }
+    .hero h1 {
+      color: white;
+    }
+    .hero p {
+      color: #e2f4eb;
+    }
+    .hero .wrap {
+      padding-block: 16px;
+    }
+    main.wrap {
+      padding-top: 16px;
+    }
+  }
+}

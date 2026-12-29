@@ -446,3 +446,31 @@ test("Prism receives only validated confirmations, keeping all six independent s
     422,
   );
 });
+
+test("Dictate keeps both versions, bounds the clip and handles fallback", async (t) => {
+  let response = {
+    text: "2 copies, duplex",
+    transcript: "two copies um duplex",
+  };
+  const mock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json(response),
+  );
+  assert.equal((await post("/api/dictate", wav(970001))).status, 422);
+  assert.equal((await post("/api/dictate", new Uint8Array(4))).status, 422);
+  assert.equal(mock.mock.calls.length, 0);
+  assert.deepEqual(await (await post("/api/dictate", wav())).json(), {
+    text: response.transcript,
+    clean: response.text,
+  });
+  const [url, { body }] = mock.mock.calls[0].arguments;
+  assert.equal(url, "https://api.sarvam.ai/v2/dictate");
+  assert.equal(body.get("file").type, "audio/wav");
+  assert.equal(JSON.parse(body.get("style")).preset, "clean");
+  assert.equal(body.get("mode"), "codemix");
+  response.degraded = true;
+  assert.deepEqual(await (await post("/api/dictate", wav())).json(), {
+    text: response.transcript,
+  });
+  response.transcript = " ";
+  assert.equal((await post("/api/dictate", wav())).status, 502);
+});

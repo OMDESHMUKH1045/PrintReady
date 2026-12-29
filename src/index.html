@@ -22,24 +22,19 @@
   <body>
     <header>
       <div class="wrap row">
-        <strong class="brand"
-          ><svg
-            width="36"
-            height="36"
-            viewBox="0 0 40 40"
-            fill="none"
-            aria-hidden="true"
-          >
+        <a href="/" class="brand"
+          ><svg width="36" height="36" aria-hidden="true" viewBox="0 0 100 100">
             <path
-              d="M10 13V4h20v9M7 29H3V14h34v15h-4"
-              stroke="#ff915b"
-              stroke-width="3.5"
-              stroke-linejoin="round"
+              fill="#003c38"
+              d="M0 0H100V100H90a8 8 0 0 0-16 0H58a8 8 0 0 0-16 0H26a8 8 0 0 0-16 0H0V90a8 8 0 0 0 0-16V58a8 8 0 0 0 0-16V26a8 8 0 0 0 0-16Z"
             />
-            <path d="M10 23h20v13H10z" fill="white" />
-            <path d="M14 28h12m-12 4h8" stroke="#173437" stroke-width="2" />
-            <circle cx="30" cy="19" r="1.6" fill="white" /></svg
-          >Print<span>Ready</span></strong
+            <path
+              fill="#fff7e9"
+              fill-rule="evenodd"
+              d="M16 74V22H32a16 17 0 0 1 0 34H27V74ZM27 33V45H32a5 6 0 0 0 0-12ZM50 74V22H66a16 17 0 0 1 6 33L83 74H70L61 56V74ZM61 33V45H66a5 6 0 0 0 0-12Z"
+            />
+            <path fill="#ff701b" d="M84 64h10v10H84z" /></svg
+          >PrintReady</a
         >
         <div class="group">
           <button
@@ -58,7 +53,6 @@
         <div class="label" id="job"></div>
         <h1>Print desk<b>.</b></h1>
         <p id="lead"></p>
-        <div class="art" id="heroArt" aria-hidden="true"></div>
       </div>
     </section>
     <main class="wrap" id="desk">
@@ -77,13 +71,28 @@
                 <span id="mode">Quick commands</span>
               </button>
             </div>
-            <div class="row orderLanguage">
-              <label for="customerLanguage">Customer language</label>
-              <select id="customerLanguage"></select>
+            <div class="sound" aria-hidden="true" id="signal"></div>
+            <div class="orderLanguage">
+              <div>
+                <label for="customerLanguage">Customer language</label>
+                <select id="customerLanguage"></select>
+              </div>
+              <div>
+                <label for="voiceMode">Voice notes</label
+                ><select id="voiceMode">
+                  <option value="listen">Saaras · Original</option>
+                  <option value="dictate">Dictate · Clean up</option>
+                </select>
+              </div>
             </div>
-            <button id="visual" class="flat" data-icon="play">
-              Play sample order
-            </button>
+            <div class="group samples">
+              <button id="visual" class="flat" data-icon="play">
+                Play sample order
+              </button>
+              <button id="clarifyDemo" type="button" class="flat">
+                Try a clarification
+              </button>
+            </div>
             <label for="instruction" class="sr">Type the print order</label>
             <textarea
               rows="2"
@@ -145,6 +154,12 @@
           </section>
         </div>
         <aside id="rail">
+          <div class="row quoteBar">
+            <h2>Quotation</h2>
+            <button class="flat" id="printQuote" data-icon="printer">
+              Print quote
+            </button>
+          </div>
           <div class="slot" aria-hidden="true"><div></div></div>
           <div class="slip" id="slip">
             <h2 id="shopName"></h2>
@@ -161,9 +176,7 @@
             <div class="rule"></div>
             <p id="foot"></p>
           </div>
-          <button class="flat" id="printQuote" data-icon="printer">
-            Print quote
-          </button>
+
           <button class="primary wide" id="review">
             Review &amp; export →
           </button>

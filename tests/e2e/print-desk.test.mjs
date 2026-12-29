@@ -705,3 +705,49 @@ test("Tamil quote uses local figures, native labels and no wrong-language audio"
   );
   assert.deepEqual(problems, []);
 });
+
+test("Dictate offers a choice and never applies a cleaned order automatically", async (t) => {
+  const { page, problems } = await desk(t, async (page) => {
+    await page.route("**/api/status", (r) =>
+      r.fulfill({ json: { ready: true } }),
+    );
+    await page.route("**/api/dictate", (r) =>
+      r.fulfill({ json: { text: "um three copies", clean: "3 copies" } }),
+    );
+  });
+  await page.getByText("Sarvam mode").waitFor();
+  await page.locator("#voiceMode").selectOption("dictate");
+  await page.locator("#audio").setInputFiles({
+    name: "note.wav",
+    mimeType: "audio/wav",
+    buffer: silence(44100),
+  });
+  await page.getByText("um three copies").waitFor();
+  await press(page, "Use cleaned order");
+  assert.equal(await page.inputValue("#instruction"), "3 copies");
+  assert.equal(await page.inputValue("#copies"), "2");
+  assert.equal(await page.textContent("#total"), "₹126");
+  assert.deepEqual(problems, []);
+});
+test("small screens can compare a proposal before committing it", async (t) => {
+  const { page, problems } = await desk(t);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.locator("#instruction").fill("Remove page 6");
+  await press(page, "Apply order");
+  await page.locator(".compare").waitFor();
+  assert.match(await page.textContent(".difference"), /Save ₹4/);
+  assert.equal(await page.textContent("#total"), "₹126");
+  assert.ok(
+    await page
+      .locator(".editOrder")
+      .evaluate((b) => b.scrollWidth <= b.clientWidth),
+  );
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await press(page, "Apply these changes");
+  assert.equal(await page.textContent("#total"), "₹122");
+  assert.deepEqual(problems, []);
+});
