@@ -398,7 +398,10 @@ export default {
           ? "/landing.html"
           : path === "/desk"
             ? "/index.html"
-            : path;
+            : path.replace(
+                /^\/build\/[0-9a-f]{16}\/([a-z]+\.(?:mjs|css))$/,
+                "/$1",
+              );
       if (Object.hasOwn(binaries, key))
         return new Response(
           Uint8Array.from(atob(binaries[key]), (c) => c.charCodeAt(0)),

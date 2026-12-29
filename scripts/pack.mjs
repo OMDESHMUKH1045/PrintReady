@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { languages } from "../src/languages.mjs";
 import fs from "node:fs";
 const files = [
@@ -16,6 +17,18 @@ const files = [
 const assets = Object.fromEntries(
   files.map((f) => ["/" + f, fs.readFileSync("src/" + f, "utf8")]),
 );
+// Give the desk and all of its relative module imports a common build URL.
+// A deployment must not mix an older cached module with new markup.
+const revision = createHash("sha256")
+  .update(JSON.stringify(assets))
+  .digest("hex")
+  .slice(0, 16);
+for (const path of ["/index.html", "/landing.html"]) {
+  assets[path] = assets[path].replace(
+    /(src|href)="\/([a-z]+\.(?:mjs|css))"/g,
+    '$1="/build/' + revision + '/$2"',
+  );
+}
 for (const file of ["pdf.min.mjs", "pdf.worker.min.mjs", "LICENSE.txt"]) {
   const path = file === "LICENSE.txt" ? "LICENSE" : "build/" + file;
   assets["/vendor/" + file] = fs.readFileSync(

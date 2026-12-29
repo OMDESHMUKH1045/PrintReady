@@ -1679,6 +1679,7 @@ function review() {
   updateVoice();
 }
 start(true);
+$("boot").hidden = true;
 
 // Only carry an explicitly confirmed sample decision into a fresh desk.
 const decision = new URLSearchParams(location.search).get("sample");

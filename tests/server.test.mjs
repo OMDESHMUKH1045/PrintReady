@@ -532,3 +532,25 @@ test("Bulbul reads translated quotes with an allowlisted language and server-sel
   assert.equal(body.language_code, "mr-IN");
   assert.equal(mock.mock.callCount(), 1);
 });
+test("release URLs load the desk, styling and relative dependencies together", async () => {
+  const get = (path) => service.fetch(new Request("https://local" + path));
+  for (const [path, main] of [
+    ["/desk", "app"],
+    ["/", "landing"],
+  ]) {
+    const html = await (await get(path)).text();
+    const prefix = html.match(/src="(\/build\/[a-f0-9]{16}\/)/)?.[1];
+    assert.ok(prefix);
+    assert.ok(
+      html.includes(prefix + (main === "app" ? "desk" : "landing") + ".css"),
+    );
+    const root = await get(prefix + main + ".mjs");
+    assert.equal(root.status, 200);
+    const js = await root.text();
+    for (const [, file] of js.matchAll(/from "\.\/([a-z]+\.mjs)"/g)) {
+      const res = await get(prefix + file);
+      assert.equal(res.status, 200);
+      assert.match(res.headers.get("Content-Type"), /javascript/);
+    }
+  }
+});
