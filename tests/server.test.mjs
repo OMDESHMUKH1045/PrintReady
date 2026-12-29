@@ -397,3 +397,52 @@ test("the labelled Prism orders are valid requests", async (t) => {
     if (flag) assert.ok(flag in (await r.json()).scores, name);
   }
 });
+
+test("all ten translation targets have fixed closings and reject unknown language types", async (t) => {
+  const { languages } = await import("../src/languages.mjs");
+  const sent = [];
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    sent.push(JSON.parse(options.body));
+    return Response.json({ translated_text: "Translated." });
+  });
+  for (const [language, l] of Object.entries(languages)) {
+    if (language === "en-IN") continue;
+    const r = await send("translate", { ...translation, language });
+    assert.equal((await r.json()).text, "Translated. " + l.confirmation);
+    assert.equal(sent.at(-1).target_language_code, language);
+  }
+  for (const language of [
+    "en-IN",
+    ["hi-IN"],
+    "constructor",
+    "__proto__",
+    "or-IN",
+  ])
+    assert.equal(
+      (await send("translate", { ...translation, language })).status,
+      422,
+    );
+  assert.equal(sent.length, 10);
+});
+
+test("Prism receives only validated confirmations, keeping all six independent scores", async (t) => {
+  let body;
+  t.mock.method(globalThis, "fetch", async (_, options) => {
+    body = JSON.parse(options.body);
+    return Response.json({
+      answers: Object.fromEntries(
+        Object.keys(body.questions).map((k) => [k, { type: "noul", noul: 1 }]),
+      ),
+    });
+  });
+  assert.equal(
+    (await send("check", { ...check, confirmed: ["copies", "colour"] })).status,
+    200,
+  );
+  assert.match(body.state.text, /copies = 2/);
+  assert.equal(Object.keys(body.questions).length, 6);
+  assert.equal(
+    (await send("check", { ...check, confirmed: ["arbitrary text"] })).status,
+    422,
+  );
+});

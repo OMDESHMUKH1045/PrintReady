@@ -216,7 +216,12 @@ test("quick commands cover presets and reject free-form text", async (t) => {
 
   // The last count used to win silently.
   await apply("2 copies, staple, 4 copies");
-  assert.match(await page.textContent("#notice"), /asks for 2 and 4 copies/);
+  await page.getByText("How many copies?").waitFor();
+  await press(page, "Edit");
+  assert.equal(
+    await page.locator("#instruction").inputValue(),
+    "2 copies, staple, 4 copies",
+  );
   assert.equal(await page.textContent("#total"), "₹45");
 
   await apply("please make it look nice");
@@ -278,23 +283,30 @@ test("Sarvam mode shares no filenames and applies nothing without approval", asy
   await press(page, "Close");
   assert.equal(await page.locator(".tile").count(), 6);
 
-  assert.deepEqual(Object.keys(sent[0]).sort(), ["current", "pages", "text"]);
+  assert.deepEqual(Object.keys(sent[0]).sort(), [
+    "current",
+    "language",
+    "pages",
+    "text",
+  ]);
   assert.deepEqual(sent[0].pages[4], { id: 5, file: 2, sourcePage: 1 });
   assert.doesNotMatch(JSON.stringify(sent), /\.(pdf|png|jpg)/);
 
-  // Contradictions are questioned on the device, before anything is sent.
+  // The whole request is interpreted first. A correction is not a contradiction.
   const before = sent.length;
-  for (const [text, question] of [
-    ["2 copies, spiral, 4 sets", /asks for 2 and 4 copies/],
-    ["Shuru ke pages colour mein", /Which page numbers/],
+  for (const text of [
+    "Print 2 copies, actually 4 copies",
+    "The first few pages (1-2) in colour",
+    "2 sets of 3 copies each",
   ]) {
     await page.locator("#instruction").fill(text);
     await press(page, "Apply order");
     await idle(page);
-    assert.match(await page.textContent("#notice"), question);
-    assert.equal(await page.locator("#instruction").inputValue(), text);
+    await page.getByText("Confirm changes").waitFor();
+    await press(page, "Close");
+    assert.equal(sent.at(-1).text, text);
   }
-  assert.equal(sent.length, before);
+  assert.equal(sent.length, before + 3);
   await page.locator("#instruction").fill("Pehle do pages colour mein");
 
   // An unclear order returns a question instead of a guess.
@@ -559,5 +571,132 @@ test("optional checks flag an order, price an ink change and translate the quote
   });
   await lang.selectOption("hi-IN");
   assert.equal(await page.locator("[lang=mr-IN]").count(), 0);
+  assert.deepEqual(problems, []);
+});
+
+test("mobile decisions stay local until approval, with optional Prism and undo", async (t) => {
+  const requests = [];
+  const { page, problems } = await desk(t, async (p) => {
+    await p.setViewportSize({ width: 320, height: 640 });
+    await p.emulateMedia({ colorScheme: "dark" });
+    await p.route("**/api/*", (r) => {
+      const route = r.request().url().split("/").pop();
+      if (route === "status") return r.fulfill({ json: { ready: true } });
+      const data = r.request().postDataJSON();
+      requests.push([route, data]);
+      return r.fulfill({
+        json:
+          route === "plan"
+            ? {
+                ...data.current,
+                duplex: false,
+                binding: "staple",
+                needs: ["colour", "copies"],
+              }
+            : {
+                scores: {
+                  copies: 0.4,
+                  ink: 1,
+                  front: 1,
+                  pages: 1,
+                  binding: 1,
+                  duplex: 1,
+                },
+              },
+      });
+    });
+  });
+  await page.getByText("Sarvam mode").waitFor();
+  await page
+    .locator("#instruction")
+    .fill("2 copies, 4 sets total, some pages in colour, single-sided, staple");
+  await press(page, "Apply order");
+  await page.locator('[data-field="copies"]').waitFor();
+  assert.equal(
+    await page
+      .locator(".editOrder")
+      .evaluate((b) => getComputedStyle(b).whiteSpace),
+    "nowrap",
+  );
+  await page.locator(".decision input").fill("100");
+  assert.ok(await page.locator(".decisionActions .primary").isDisabled());
+  await press(page, "4");
+  await press(page, "Continue");
+  await press(page, "Back");
+  await press(page, "3");
+  await press(page, "Continue");
+  await press(page, "2");
+  await press(page, "5");
+  await press(page, "Review order");
+  assert.equal(await page.textContent("#total"), "₹126");
+  assert.equal(requests.length, 1);
+  await press(page, "Change answer");
+  await press(page, "None");
+  await press(page, "Review order");
+  await press(page, "Double-check with Prism");
+  await page.getByText("How many copies did the customer request?").waitFor();
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1][0], "check");
+  assert.deepEqual(requests[1][1].confirmed, ["copies", "colour"]);
+  assert.deepEqual(requests[1][1].proposed.colour, []);
+  assert.equal(requests[1][1].proposed.copies, 3);
+  await press(page, "Apply these changes");
+  assert.equal(await page.textContent("#total"), "₹51");
+  await press(page, "Undo");
+  assert.equal(await page.textContent("#total"), "₹126");
+  assert.deepEqual(problems, []);
+});
+
+test("offline examples and decision cards work across all customer languages at phone width", async (t) => {
+  const { languages, htmlLanguage } = await import("../../src/languages.mjs");
+  const { page, problems } = await desk(t, async (p) =>
+    p.setViewportSize({ width: 360, height: 740 }),
+  );
+  for (const [code, l] of Object.entries(languages)) {
+    await page.locator("#customerLanguage").selectOption(code);
+    await press(page, "Examples");
+    await press(page, l.unclear);
+    await press(page, "Apply order");
+    const card = page.locator(".decision");
+    await card.waitFor();
+    assert.equal(await card.getAttribute("lang"), htmlLanguage(code));
+    assert.equal(await card.locator("h3").textContent(), l.questions.colour);
+    assert.ok(
+      await page
+        .locator("#modal")
+        .evaluate((d) => d.scrollWidth <= d.clientWidth + 1),
+    );
+    await press(page, "1");
+    await press(page, l.review);
+    await press(page, "Close");
+    assert.equal(await page.textContent("#total"), "₹126");
+    await press(page, "Examples");
+    await press(page, l.sample);
+    await press(page, "Apply order");
+    await press(page, "Apply these changes");
+    assert.equal(await page.textContent("#total"), "₹126");
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("Tamil quote uses local figures, native labels and no wrong-language audio", async (t) => {
+  const { page, problems } = await desk(t, async (p) => {
+    await p.route("**/api/status", (r) => r.fulfill({ json: { ready: true } }));
+    await p.route("**/api/translate", (r) =>
+      r.fulfill({ json: { text: "இருபுறமும் அச்சிடவும்." } }),
+    );
+  });
+  await page.getByText("Sarvam mode").waitFor();
+  await page.locator("#customerLanguage").selectOption("ta-IN");
+  await page.locator("#review").click();
+  await press(page, "Remove page 6");
+  assert.equal(await page.getByLabel("Spoken estimate").inputValue(), "ta-IN");
+  assert.ok(await page.getByText("Read estimate aloud").isHidden());
+  await press(page, "Translate quote");
+  const file = await download(page, "Save translated quote (.txt)");
+  assert.match(
+    await readFile(file.path, "utf8"),
+    /^மதிப்பிடப்பட்ட மொத்தம் · ₹122\nபிரதிகள் · 2/,
+  );
   assert.deepEqual(problems, []);
 });

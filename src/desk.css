@@ -1220,3 +1220,77 @@ details {
 .advice p {
   margin-block: 8px;
 }
+
+.orderLanguage {
+  margin-block: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.orderLanguage select {
+  max-width: 100%;
+  color: var(--ink);
+}
+.orderLine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+.orderLine span {
+  max-height: 6em;
+  overflow: auto;
+}
+.editOrder {
+  white-space: nowrap;
+  min-width: 60px;
+}
+.decision {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+.stepCount {
+  font: 600 13px var(--mono);
+  letter-spacing: 0.06em;
+}
+.decision h3 {
+  margin: 8px 0;
+  font-size: 19px;
+  line-height: 1.45;
+}
+.decisionChoices,
+.decisionTools,
+.decisionActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.decisionChoices,
+.decisionTools,
+.decision input {
+  margin-top: 12px;
+}
+.decisionChoices button,
+.decisionActions .primary {
+  flex: 1 1 auto;
+  min-width: 44px;
+}
+.pageChoices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+}
+.pageChoices button {
+  padding-inline: 4px;
+}
+dialog .decision button[aria-pressed="true"]:not(.primary) {
+  background: #08675d;
+  color: white;
+  border-color: #63c6ac;
+  box-shadow: inset 0 0 0 2px white;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.decision input {
+  min-height: 44px;
+  font-size: 16px;
+}

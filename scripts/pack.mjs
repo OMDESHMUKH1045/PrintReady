@@ -1,3 +1,4 @@
+import { languages } from "../src/languages.mjs";
 import fs from "node:fs";
 const files = [
   "landing.html",
@@ -10,6 +11,7 @@ const files = [
   "desk.css",
   "core.mjs",
   "clarify.mjs",
+  "languages.mjs",
 ];
 const assets = Object.fromEntries(
   files.map((f) => ["/" + f, fs.readFileSync("src/" + f, "utf8")]),
@@ -44,6 +46,15 @@ fs.writeFileSync(
     JSON.stringify(assets) +
     ";\nconst binaries=" +
     JSON.stringify(binaries) +
+    ";\n" +
+    "const confirmations=" +
+    JSON.stringify(
+      Object.fromEntries(
+        Object.entries(languages)
+          .filter(([code]) => code !== "en-IN")
+          .map(([code, l]) => [code, l.confirmation]),
+      ),
+    ) +
     ";\n" +
     // Workers accept only handlers and classes as named exports.
     fs

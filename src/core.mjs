@@ -48,6 +48,8 @@ export function parseRange(str, n) {
 export function apply(s, p) {
   if (!p || !Array.isArray(p.questions))
     throw Error("Invalid plan. Retry or edit manually.");
+  if (p.needs !== undefined && (!Array.isArray(p.needs) || p.needs.length))
+    throw Error("Resolve the open print settings before applying.");
   if (p.questions.length) throw Error(p.questions.map(String).join(" "));
   const ok = (a) =>
     Array.isArray(a) &&

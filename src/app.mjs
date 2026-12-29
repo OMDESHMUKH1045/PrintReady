@@ -18,7 +18,8 @@ import {
   apply,
   spokenQuote,
 } from "./core.mjs";
-import { clarify } from "./clarify.mjs";
+import { draft, resolve, recordSetting } from "./clarify.mjs";
+import { languages, htmlLanguage } from "./languages.mjs";
 const $ = (id) => document.getElementById(id),
   box = $("body"),
   modal = $("modal");
@@ -99,12 +100,26 @@ async function busy(label, fn) {
       document.querySelector(s).inert = false;
   }
 }
-const example =
-  "First 2 pages colour, rest B&W, 2 copies, double-sided, spiral binding";
-const marathi =
-  "पहिली दोन पानं कलर, बाकी ब्लॅक अँड व्हाइट, दोन कॉपी, दोन्ही बाजू, स्पायरल बाइंडिंग";
-const hindi =
-  "पहले दो पेज कलर, बाकी ब्लैक एंड व्हाइट, दो कॉपी, दोनों तरफ, स्पाइरल बाइंडिंग";
+const example = languages["en-IN"].sample;
+const customer = $("customerLanguage");
+function languageOptions(select) {
+  for (const [code, l] of Object.entries(languages))
+    el("option", l.name, "", select).value = code;
+}
+languageOptions(customer);
+customer.onchange = () => {
+  const input = $("instruction");
+  const preset = Object.values(languages).find(
+    (l) => l.sample === input.value || l.unclear === input.value,
+  );
+  if (preset)
+    input.value =
+      languages[customer.value][
+        preset.sample === input.value ? "sample" : "unclear"
+      ];
+  input.placeholder = languages[customer.value].sample;
+  input.lang = htmlLanguage(customer.value);
+};
 function start(useSample) {
   state = fresh();
   history = [];
@@ -123,7 +138,7 @@ function start(useSample) {
           ) + "px";
     }
   }
-  $("instruction").value = sample ? example : "";
+  $("instruction").value = sample ? languages[customer.value].sample : "";
   message("");
   render();
 }
@@ -377,7 +392,7 @@ function inkSaver(i) {
   button("Back to page", () => page(i), "wide");
 }
 
-function checkPlan(text, plan) {
+function checkPlan(text, plan, confirmed) {
   assist(
     "Double-check with Prism",
     "Comparing the request and print settings…",
@@ -386,6 +401,7 @@ function checkPlan(text, plan) {
         text,
         current: current(),
         proposed: plan,
+        confirmed,
       });
       const questions = {
         pages:
@@ -420,7 +436,7 @@ function translateQuote(lang) {
     if (language === "en-IN") {
       el(
         "p",
-        "Choose Hindi or Marathi for a translated customer quote.",
+        "Choose an Indian language for a translated customer quote.",
         "hint",
         area,
       );
@@ -437,23 +453,14 @@ function translateQuote(lang) {
           binding: state.binding,
           blank: q.blank > 0,
         });
-        const labels =
-          language === "mr-IN"
-            ? ["अंदाजित किंमत", "प्रती", "एकूण कागद", "रंगीत पाने", "कृष्णधवल पाने"]
-            : [
-                "अनुमानित कीमत",
-                "प्रतियाँ",
-                "कुल शीट",
-                "रंगीन पृष्ठ",
-                "काले और सफेद पृष्ठ",
-              ];
+        const { labels } = languages[language];
         const values = [money(q.sum), state.copies, q.sheets, q.colour, q.mono];
         const summary =
           labels.map((label, i) => label + " · " + values[i]).join("\n") +
           "\n\n" +
           text;
         return (out) => {
-          el("div", summary, "receipt", out).lang = language;
+          el("div", summary, "receipt", out).lang = htmlLanguage(language);
           el(
             "p",
             "Check the translation with the customer before printing.",
@@ -896,22 +903,37 @@ function current() {
 }
 function quick(text) {
   let plan = current();
-  if ([marathi, hindi].includes(text)) text = example;
+  const seen = new Map();
+  const set = (key, value) => recordSetting(plan, seen, key, value);
+  if (Object.values(languages).some((l) => l.unclear === text))
+    return {
+      ...plan,
+      copies: 2,
+      duplex: true,
+      binding: "spiral",
+      needs: ["colour"],
+    };
+  if (Object.values(languages).some((l) => l.sample === text)) text = example;
   for (let c of text
     .toLowerCase()
     .split(/[,;\n]/)
     .map((s) => s.trim())
     .filter(Boolean)) {
     let m;
-    if ((m = c.match(/^(\d+) cop(?:y|ies)$/))) plan.copies = Number(m[1]);
-    else if ((m = c.match(/^first (\d+) pages? colou?r$/))) {
+    if ((m = c.match(/^(\d+) (?:cop(?:y|ies)|sets?)$/))) {
+      if (+m[1] < 1 || +m[1] > 99) throw Error("Choose 1–99 copies.");
+      set("copies", Number(m[1]));
+    } else if ((m = c.match(/^first (\d+) pages? colou?r$/))) {
       if (+m[1] > state.pages.length || +m[1] < 1)
         throw Error("Check the number of colour pages.");
-      plan.colour = plan.order.slice(0, +m[1]);
+      set(
+        "colour",
+        plan.order.filter((i) => i <= +m[1]),
+      );
     } else if (c === "rest b&w" && /first \d+ pages? colou?r/i.test(text))
       continue;
-    else if (c === "all b&w") plan.colour = [];
-    else if (/^all colou?r$/.test(c)) plan.colour = [...plan.order];
+    else if (c === "all b&w") set("colour", []);
+    else if (/^all colou?r$/.test(c)) set("colour", [...plan.order]);
     else if (
       [
         "duplex",
@@ -921,10 +943,10 @@ function quick(text) {
         "back to back",
       ].includes(c)
     )
-      plan.duplex = true;
-    else if (["single-sided", "single sided"].includes(c)) plan.duplex = false;
+      set("duplex", true);
+    else if (["single-sided", "single sided"].includes(c)) set("duplex", false);
     else if (["spiral binding", "spiral", "staple", "no binding"].includes(c))
-      plan.binding = c === "no binding" ? "none" : c.split(" ")[0];
+      set("binding", c === "no binding" ? "none" : c.split(" ")[0]);
     else if ((m = c.match(/^remove (?:pages? )?([\d-]+)$/))) {
       let ids = parseRange(m[1], state.pages.length);
       for (let k of ["colour", "front", "order"])
@@ -939,8 +961,135 @@ function quick(text) {
   return plan;
 }
 const ticket = (s) => jobTicket(s, rates);
-function proposed(next, text, plan) {
+function orderLine(text) {
+  const row = el("div", "", "orderLine");
+  el("span", "“" + text + "”", "hint", row).dir = "auto";
+  button(
+    "Edit",
+    () => {
+      modal.close();
+      $("instruction").focus();
+    },
+    "editOrder",
+    row,
+  );
+}
+
+function showDraft(job, text, previous = []) {
+  const { plan, pending, confirmed } = job;
+  const back = () => showDraft(previous.at(-1), text, previous.slice(0, -1));
+  if (!pending.length) {
+    proposed(
+      { ...apply(state, plan), kept: state.kept },
+      text,
+      plan,
+      Object.keys(confirmed),
+      previous.length ? back : null,
+    );
+    return;
+  }
+  const key = pending[0],
+    lang = $("customerLanguage").value,
+    l = languages[lang];
+  open("Clarify order");
+  orderLine(text);
+  const count = previous.length + 1;
+  const card = el("section", "", "decision");
+  card.lang = htmlLanguage(lang);
+  card.dataset.field = key;
+  el(
+    "div",
+    count + " / " + (previous.length + pending.length),
+    "stepCount",
+    card,
+  );
+  const heading = el("h3", l.questions[key], "", card);
+  heading.id = "decisionTitle";
+  card.setAttribute("aria-labelledby", heading.id);
+  if (lang !== "en-IN")
+    el("p", languages["en-IN"].questions[key], "hint", card).lang = "en";
+  const choices = el("div", "", "decisionChoices", card);
+  let value;
+  const controls = [];
+  function choice(label, v, fn) {
+    const b = button(label, fn, "", choices);
+    b.setAttribute("aria-pressed", "false");
+    controls.push([b, v]);
+  }
+  function choose(v) {
+    value = v;
+    for (const [b, n] of controls)
+      b.setAttribute(
+        "aria-pressed",
+        String(Array.isArray(v) ? v.includes(n) : v === n),
+      );
+    next.disabled = v === undefined;
+    $("error").textContent = "";
+  }
+  if (key === "copies") {
+    const input = el("input", "", "", card);
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.placeholder = "1–99";
+    input.setAttribute("aria-label", l.questions.copies);
+    input.oninput = () =>
+      choose(/^[1-9]\d?$/.test(input.value) ? Number(input.value) : undefined);
+    for (const n of [1, 2, 3, 4, 5])
+      choice(String(n), n, () => {
+        input.value = String(n);
+        choose(n);
+      });
+  } else if (key === "duplex" || key === "binding") {
+    const items =
+      key === "duplex"
+        ? [
+            [false, l.single],
+            [true, l.double],
+          ]
+        : [
+            ["none", l.unbound],
+            ["staple", l.staple],
+            ["spiral", l.spiral],
+          ];
+    for (const [v, label] of items) choice(label, v, () => choose(v));
+  } else {
+    const tools = el("div", "", "decisionTools", card);
+    if (key !== "remove")
+      button(l.all, () => choose([...plan.order]), "", tools);
+    button(l.none, () => choose([]), "", tools);
+    choices.classList.add("pageChoices");
+    for (const id of plan.order) {
+      choice(String(id), id, () => {
+        const ids = new Set(value);
+        if (ids.has(id)) ids.delete(id);
+        else ids.add(id);
+        choose(plan.order.filter((n) => ids.has(n)));
+      });
+    }
+  }
+  const actions = el("div", "", "decisionActions");
+  if (previous.length) button("Back", back, "", actions);
+  const next = button(
+    pending.length === 1 ? l.review : l.next,
+    () => {
+      try {
+        showDraft(resolve(state, job, value), text, [...previous, job]);
+      } catch (e) {
+        err(e);
+      }
+    },
+    "primary",
+    actions,
+  );
+  next.lang = card.lang;
+  next.disabled = true;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
+
+function proposed(next, text, plan, confirmed, back) {
   open("Confirm changes");
+  orderLine(text);
   el(
     "p",
     "Check source pages and ink before applying. Nothing has been printed.",
@@ -956,7 +1105,8 @@ function proposed(next, text, plan) {
       "danger",
     );
   el("div", ticket(next), "receipt");
-  if (connected()) checkPlan(text, plan);
+  if (back) button("Change answer", back, "wide");
+  if (connected()) checkPlan(text, plan, confirmed);
   button(
     "Apply these changes",
     () => {
@@ -1073,9 +1223,8 @@ $("guide").onclick = () => {
     "hint",
   );
   for (let t of [
-    example,
-    marathi,
-    hindi,
+    languages[customer.value].sample,
+    languages[customer.value].unclear,
     "All B&W, single-sided, 1 copy, staple",
     "Remove page 3, double-sided, no binding",
   ]) {
@@ -1094,11 +1243,11 @@ $("apply").onclick = () =>
   busy("Checking your order…", async () => {
     let text = $("instruction").value.trim();
     if (!text) throw Error("Enter instructions or choose an example.");
-    const unclear = clarify(text);
-    if (unclear.length) throw Error(unclear.join(" "));
+
     let plan = connected()
       ? await api("plan", {
           text,
+          language: customer.value,
           current: current(),
           pages: state.pages.map((p, i) => ({
             id: i + 1,
@@ -1107,7 +1256,20 @@ $("apply").onclick = () =>
           })),
         })
       : quick(text);
-    proposed({ ...apply(state, plan), kept: state.kept }, text, plan);
+    const job = draft(state, plan);
+    // Only compare with the offline grammar if the whole instruction parses.
+    // Free-form orders always reach planning, including corrections.
+    if (connected()) {
+      let exact;
+      try {
+        exact = quick(text);
+      } catch {
+        /* free-form */
+      }
+      for (const field of exact?.needs || [])
+        if (!job.pending.includes(field)) job.pending.push(field);
+    }
+    showDraft(job, text);
   });
 async function speech(blob) {
   await busy("Transcribing with Saaras…", async () => {
@@ -1261,13 +1423,8 @@ function review() {
   }
   let label = el("label", "Spoken estimate & quote language"),
     lang = el("select", "", "", label);
-  for (const [code, name] of [
-    ["en-IN", "English"],
-    ["hi-IN", "हिन्दी"],
-    ["mr-IN", "मराठी"],
-  ])
-    el("option", name, "", lang).value = code;
-  lang.value = quoteLanguage;
+  languageOptions(lang);
+  lang.value = customer.value;
   translateQuote(lang);
   let player = el("audio");
   player.controls = true;
@@ -1283,10 +1440,13 @@ function review() {
   }
   modal.addEventListener("close", clearVoice, { once: true });
   lang.onchange = () => {
-    quoteLanguage = lang.value;
+    customer.value = lang.value;
+    $("instruction").lang = htmlLanguage(lang.value);
+    $("instruction").placeholder = languages[lang.value].sample;
     clearVoice();
+    updateVoice();
   };
-  button(
+  const speak = button(
     "Read estimate aloud",
     async (e) => {
       const b = e.currentTarget;
@@ -1320,8 +1480,14 @@ function review() {
     },
     "wide",
   );
+  function updateVoice() {
+    speak.hidden = !["en-IN", "hi-IN", "mr-IN"].includes(lang.value);
+    if (speak.hidden)
+      status.textContent =
+        "Written quote available. Audio is available in English, Hindi and Marathi.";
+  }
+  updateVoice();
 }
-let quoteLanguage = "en-IN";
 start(true);
 
 // Only carry an explicitly confirmed sample decision into a fresh desk.
