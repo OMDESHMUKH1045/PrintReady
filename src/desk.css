@@ -1664,3 +1664,27 @@ dialog .decision button[aria-pressed="true"]:not(.primary) {
     }
   }
 }
+@media screen and (max-width: 550px) {
+  .order .group:not(.samples) {
+    display: grid;
+    grid-template-columns: 1fr 44px 1fr 1fr;
+    width: 100%;
+    gap: 4px;
+  }
+  .order .group:not(.samples) button {
+    padding: 6px 3px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  #apply {
+    width: 100%;
+  }
+}
+@media screen and (max-width: 360px) {
+  #record svg {
+    display: none;
+  }
+  .order .group:not(.samples) button {
+    font-size: 12px;
+  }
+}

@@ -1,15 +1,18 @@
 # Sarvam integration
 
-> **Status:** all six models work with real requests in small checks. Accuracy on real shop orders and recordings has not been measured. See [Live results](#live-results).
+> **Status:** Small real-request checks covered the original six integrations. Dictate, Document AI and translated Bulbul playback have automated fixture coverage only. Accuracy on real shop orders and recordings has not been measured. See [Live results](#live-results).
 
-| Product                   | Job in PrintReady                                       | Endpoint              | Timeout |
-| ------------------------- | ------------------------------------------------------- | --------------------- | ------- |
-| Saaras v4                 | Transcribes voice notes, including mixed languages      | `speech-to-text`      | 65 s    |
-| Sarvam 105B               | Turns instructions into a structured print plan         | `v2/chat/completions` | 65 s    |
-| Sarvam's latest TTS model | Reads the estimate in English, Hindi or Marathi         | `text-to-speech`      | 90 s    |
-| Sarvam Prism              | Checks print settings before confirmation               | `v2/systemone`        | 65 s    |
-| Clef                      | Assesses colour detail in an approved preview           | `v2/systemone`        | 65 s    |
-| Sarvam Translate          | Translates quote instructions into ten Indian languages | `translate`           | 65 s    |
+| Product                   | Job in PrintReady                                          | Endpoint                                 | Timeout |
+| ------------------------- | ---------------------------------------------------------- | ---------------------------------------- | ------- |
+| Dictate                   | Shows a cleaned transcript next to the original            | `v2/dictate`                             | 65 s    |
+| Document AI               | Extracts text from a photographed order slip after consent | `doc-ai/v1/job/extract`, status, results | 60 s    |
+| Bulbul                    | Reads the translated quote on demand                       | `text-to-speech`                         | 90 s    |
+| Saaras v4                 | Transcribes voice notes, including mixed languages         | `speech-to-text`                         | 65 s    |
+| Sarvam 105B               | Turns instructions into a structured print plan            | `v2/chat/completions`                    | 65 s    |
+| Sarvam's latest TTS model | Reads the estimate in English, Hindi or Marathi            | `text-to-speech`                         | 90 s    |
+| Sarvam Prism              | Checks print settings before confirmation                  | `v2/systemone`                           | 65 s    |
+| Clef                      | Assesses colour detail in an approved preview              | `v2/systemone`                           | 65 s    |
+| Sarvam Translate          | Translates quote instructions into ten Indian languages    | `translate`                              | 65 s    |
 
 All requests go through `src/server.mjs`.
 

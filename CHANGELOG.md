@@ -4,6 +4,12 @@ Notable changes to PrintReady. The project follows [Semantic Versioning](https:/
 
 ## Unreleased
 
+### Added
+
+- A side-by-side comparison of current and proposed settings, with the change in cost and an expandable job ticket.
+- Interactive clarification examples for ten Indian languages and English, plus an optional Prism check.
+- Optional Dictate transcript comparison, Document AI order slip previews and Bulbul playback for translated quotes.
+
 ### Fixed
 
 - PDF import, which failed for every PDF after the PDF.js 6 upgrade.

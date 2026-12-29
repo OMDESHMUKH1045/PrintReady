@@ -12,6 +12,14 @@ Every `POST` needs the header `X-PrintReady: 1`. On a hosted server, also send t
 { "ready": false, "locked": true }
 ```
 
+## `POST /api/slip`
+
+Submit one approved JPEG preview (up to 800,000 bytes) with `Content-Type: image/jpeg` and `X-Slip-Consent: yes`. The server creates and polls one Document AI extraction job, returns only `{ "text": "..." }` on complete results, and fails closed on partial, empty or timed-out output. Never send a full batch or an original filename.
+
+## `POST /api/dictate`
+
+Same WAV format and limits as `/api/listen`. Returns the original in `text` and an optional `clean` version. If finishing degrades, only the original is offered. The operator chooses what enters the editor.
+
 ## `POST /api/listen`
 
 Transcribes a voice note with Saaras v4. Send raw WAV bytes, up to 970,000 bytes (about 30 seconds of 16 kHz mono audio).
@@ -77,6 +85,8 @@ Send `consent: true` and `image`, a single JPEG data URI up to 400,000 character
 Send `language` (`hi-IN`, `mr-IN`, `gu-IN`, `kn-IN`, `ta-IN`, `te-IN`, `bn-IN`, `ml-IN`, `pa-IN` or `od-IN`), `binding` (`none`, `staple` or `spiral`), and booleans `duplex` and `blank` (has blank sides). Returns `text` with translated finishing instructions and a fixed request to confirm the settings and price. Prices and counts stay in the browser.
 
 ## `POST /api/speak`
+
+An optional `translated: true` uses the public Bulbul voice for a reviewed quote in one of the ten supported Indian languages. Otherwise the configured estimate voice is used as described below.
 
 Reads text aloud with Sarvam's latest TTS model. `language` is `en-IN` (default), `hi-IN` or `mr-IN`. `text` can be up to 500 characters.
 

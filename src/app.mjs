@@ -475,6 +475,30 @@ function translateQuote(lang) {
             "wide",
             out,
           );
+          if (summary.length <= 500)
+            assist(
+              "Hear translated quote",
+              "Preparing Bulbul audio…",
+              async () => {
+                const { audio } = await api("speak", {
+                  language,
+                  translated: true,
+                  text: summary,
+                });
+                return (result) => {
+                  const player = el("audio", "", "", result);
+                  player.controls = true;
+                  player.setAttribute("aria-label", "Translated quote");
+                  player.style.width = "100%";
+                  player.src = "data:audio/wav;base64," + audio;
+                  const pause = () => player.pause();
+                  lang.addEventListener("change", pause, { once: true });
+                  modal.addEventListener("close", pause, { once: true });
+                  player.play().catch(() => {});
+                };
+              },
+              out,
+            );
         };
       },
       area,
@@ -1192,7 +1216,7 @@ $("settings").onclick = () => {
   );
   el(
     "p",
-    "Sarvam receives the requested audio, order text, settings or quote wording. Ink Saver sends one page preview only when you approve it. Original files and filenames stay on your device.",
+    "Sarvam receives the requested audio, order text, settings or quote wording. Scan slip and Ink Saver each send one image preview only after approval. Original files and filenames stay on your device.",
     "hint",
   );
   if (server) {
@@ -1260,10 +1284,16 @@ async function api(route, data) {
     headers: {
       "X-PrintReady": "1",
       ...(key ? { "X-Sarvam-Key": key } : {}),
+      ...(route === "slip" ? { "X-Slip-Consent": "yes" } : {}),
       ...(code ? { "X-PrintReady-Code": encodeURIComponent(code) } : {}),
-      "Content-Type": audio ? "audio/wav" : "application/json",
+      "Content-Type":
+        route === "slip"
+          ? "image/jpeg"
+          : audio
+            ? "audio/wav"
+            : "application/json",
     },
-    body: audio ? data : JSON.stringify(data),
+    body: audio || route === "slip" ? data : JSON.stringify(data),
     signal: AbortSignal.timeout(route === "speak" ? 100000 : 75000),
   });
   let obj = await r
@@ -1272,6 +1302,69 @@ async function api(route, data) {
   if (!r.ok || obj.error) throw Error(obj.error || "Try again.");
   return obj;
 }
+$("scanSlip").onclick = () =>
+  connected() ? $("slipFile").click() : $("settings").click();
+$("slipFile").onchange = async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  await busy("Preparing a private preview…", async () => {
+    if (
+      !["image/jpeg", "image/webp", "image/png"].includes(file.type) ||
+      file.size > 12000000
+    )
+      throw Error("Choose a JPG, PNG or WebP slip under 12 MB.");
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+    const preview = canvas(
+      Math.max(1, Math.round(bitmap.width * scale)),
+      Math.max(1, Math.round(bitmap.height * scale)),
+    );
+    const ctx = preview.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, preview.width, preview.height);
+    ctx.drawImage(bitmap, 0, 0, preview.width, preview.height);
+    bitmap.close();
+    const jpg = (quality) =>
+      new Promise((done) => preview.toBlob(done, "image/jpeg", quality));
+    let blob = await jpg(0.85);
+    if (blob?.size > 800000) blob = await jpg(0.58);
+    if (!blob || blob.size > 800000)
+      throw Error("Crop the image to the instructions and try again.");
+    open("Read a print order");
+    el(
+      "p",
+      "Only send the order slip with the customer’s permission. Crop out names and phone numbers first. Sarvam Document AI will receive this image. It won’t be added to your pages.",
+      "hint",
+    );
+    preview.setAttribute("aria-label", "Order slip preview");
+    box.append(preview);
+    assist(
+      "Send slip to Document AI",
+      "Reading the slip… This can take up to a minute.",
+      async () => {
+        const { text } = await api("slip", blob);
+        return (out) => {
+          el("h3", "Check against the photo", "", out);
+          el("p", text, "receipt", out).dir = "auto";
+          button(
+            "Use these instructions",
+            () => {
+              $("instruction").value = text;
+              modal.close();
+              $("instruction").focus();
+              message(
+                "Review the order and correct any numbers before applying.",
+              );
+            },
+            "primary wide",
+            out,
+          );
+        };
+      },
+    );
+  });
+};
 $("guide").onclick = () => {
   open("Try an order");
   el(
@@ -1581,7 +1674,7 @@ function review() {
     speak.hidden = !["en-IN", "hi-IN", "mr-IN"].includes(lang.value);
     if (speak.hidden)
       status.textContent =
-        "Written quote available. Audio is available in English, Hindi and Marathi.";
+        "Choose Translate quote first to hear the translated version.";
   }
   updateVoice();
 }

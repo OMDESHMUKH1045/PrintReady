@@ -106,22 +106,29 @@ You can also type short commands such as `All B&W, single-sided, 1 copy, staple`
 
 ## Sarvam AI
 
-| Product                       | What it does here                                                        |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| **Saaras v4**                 | Transcribes recorded or uploaded voice notes, including mixed languages  |
-| **Sarvam 105B**               | Turns the instruction into page order, colour, sides, copies and binding |
-| **Sarvam's latest TTS model** | Reads the estimate aloud in English, Hindi or Marathi                    |
-| **Sarvam Prism**              | Checks six settings, one at a time, against the customer's instructions  |
-| **Clef (Token Factory)**      | Reviews one approved preview for colour-sensitive details                |
-| **Sarvam Translate**          | Translates finishing instructions for quotes in ten Indian languages     |
+| Product                       | What it does here                                                             |
+| ----------------------------- | ----------------------------------------------------------------------------- |
+| **Saaras v4**                 | Transcribes recorded or uploaded voice notes, including mixed languages       |
+| **Dictate**                   | Preserves the original transcript next to a cleaned voice note for comparison |
+| **Document AI**               | Reads instructions from a separate order slip after explicit preview approval |
+| **Bulbul**                    | Reads a translated customer quote back in the selected language               |
+| **Sarvam 105B**               | Turns the instruction into page order, colour, sides, copies and binding      |
+| **Sarvam's latest TTS model** | Reads the estimate aloud in English, Hindi or Marathi                         |
+| **Sarvam Prism**              | Checks six settings, one at a time, against the customer's instructions       |
+| **Clef (Token Factory)**      | Reviews one approved preview for colour-sensitive details                     |
+| **Sarvam Translate**          | Translates finishing instructions for quotes in ten Indian languages          |
 
-With Sarvam connected, try these optional actions on the sample job. Each action makes one extra request.
+With Sarvam connected, try these optional actions on the sample job. Each action uses credits. The new Dictate, Document AI and translated Bulbul paths have been exercised with mocked responses. They still need live verification on the hosted account.
+
+- Select **Dictate · Clean up**, then record or upload a short voice note. Compare the wording and numbers before choosing a draft.
+- Choose **Scan slip** for a photo of written instructions. Crop out personal details first. Approve the preview to submit one extraction job and check the result against the photo. The slip never enters the print queue.
+- Choose **Hear translated quote** after translation to play the customer's version through Bulbul. Confirm amounts against the written receipt.
 
 - Choose **Apply order → Double-check with Prism** to see which settings to confirm.
 - Open a page and select **Ink Saver · Clef**. Inspect the preview before sending it. Review the new total and choose whether to change that page's ink.
 - In **Review & export**, choose an Indian language and select **Translate quote**. Save the customer copy as text. PrintReady inserts the quantities, price and closing confirmation itself.
 
-**Try a clarification without a key.** Choose a customer language on the desk. In **Examples**, pick the second order, then select **Apply order**. Pick the colour pages and review the estimate. The two copies, double-sided printing and spiral binding stay in place. Only **Apply these changes** modifies the job.
+**Try a clarification without a key.** Choose a customer language on the desk. On a fresh sample, select **Try a clarification**. Pick the colour pages and review the estimate. The two copies, double-sided printing and spiral binding stay in place. Only **Apply these changes** modifies the job.
 
 English, Hindi, Marathi, Gujarati, Kannada, Tamil, Telugu, Bengali, Malayalam, Punjabi and Odia have local examples, prompts and answer choices. Free-form orders go to Sarvam 105B in context. It can flag copies, colour, sides, binding, fresh sheets, rotation or removal. The operator answers on the device. Review the ticket even if no questions appear.
 
@@ -193,7 +200,7 @@ No test calls Sarvam or uses credits. See [Testing](docs/testing.md) for coverag
 
 ## Privacy
 
-Original files and filenames stay in the browser. Ink Saver sends one reduced page preview to Sarvam only after approval. Other AI features send voice notes, instructions, page numbers, settings or quote wording when used. Reloading clears the job. See [Privacy and security](docs/privacy-and-security.md).
+Original files and filenames stay in the browser. Ink Saver and Scan slip each send a single preview to Sarvam only after approval. Other AI features send voice notes, instructions, page numbers, settings or quote wording when used. Reloading clears the job. See [Privacy and security](docs/privacy-and-security.md).
 
 ## Limitations
 

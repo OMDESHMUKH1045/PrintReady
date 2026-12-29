@@ -474,3 +474,61 @@ test("Dictate keeps both versions, bounds the clip and handles fallback", async 
   response.transcript = " ";
   assert.equal((await post("/api/dictate", wav())).status, 502);
 });
+test("Document AI needs explicit consent, polls the created job and returns only complete instructions", async (t) => {
+  const img = new Uint8Array(50);
+  img.set([255, 216, 255]);
+  img.set([255, 217], 48);
+  const headers = { "content-type": "image/jpeg", "x-slip-consent": "yes" };
+  let status = "completed",
+    id = "job_8-1";
+  const mock = t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.endsWith("/extract"))
+      return Response.json({ job_id: id, status: "pending" });
+    if (url.endsWith("/status")) return Response.json({ status });
+    return Response.json({
+      status,
+      result: { instructions: " 2 copies ", private: "omit" },
+    });
+  });
+  assert.equal((await post("/api/slip", img)).status, 422);
+  assert.equal((await post("/api/slip", wav(), { headers })).status, 422);
+  assert.equal(mock.mock.callCount(), 0);
+  assert.deepEqual(await (await post("/api/slip", img, { headers })).json(), {
+    text: "2 copies",
+  });
+  assert.deepEqual(
+    mock.mock.calls.map((c) => c.arguments[0]),
+    ["extract", id + "/status", id + "/results"].map(
+      (path) => "https://api.sarvam.ai/doc-ai/v1/job/" + path,
+    ),
+  );
+  const body = mock.mock.calls[0].arguments[1].body;
+  assert.equal(body.get("file").name, "instructions.jpg");
+  assert.ok(JSON.parse(body.get("schema")).properties.instructions);
+  status = "partially_completed";
+  assert.equal((await post("/api/slip", img, { headers })).status, 502);
+  id = "../bad";
+  assert.equal((await post("/api/slip", img, { headers })).status, 502);
+  assert.equal(mock.mock.callCount(), 6);
+});
+test("Bulbul reads translated quotes with an allowlisted language and server-selected model", async (t) => {
+  const mock = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ audios: ["audio"] }),
+  );
+  const say = (language) =>
+    post(
+      "/api/speak",
+      JSON.stringify({
+        language,
+        translated: true,
+        text: "दोन प्रती",
+        model: "ignored",
+      }),
+    );
+  assert.equal((await say("xx-IN")).status, 422);
+  assert.equal((await say("mr-IN")).status, 200);
+  const body = JSON.parse(mock.mock.calls[0].arguments[1].body);
+  assert.equal(body.model, "bulbul:v3");
+  assert.equal(body.language_code, "mr-IN");
+  assert.equal(mock.mock.callCount(), 1);
+});

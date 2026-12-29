@@ -280,6 +280,105 @@ async function authorise(req, env, runtime) {
   }
   return { token: unlocked ? env.SARVAM_API_KEY : own };
 }
+// The job ID stays inside this request. Never accept a status URL or job
+// identifier from the client, or forward filenames / upstream error payloads.
+async function extractSlip(req, headers) {
+  const bad = () =>
+    reply({ error: "Confirm one JPEG order slip under 800 KB." }, 422);
+  if (
+    req.headers.get("x-slip-consent") !== "yes" ||
+    req.headers.get("content-type") !== "image/jpeg"
+  )
+    return bad();
+  const bytes = new Uint8Array(await req.arrayBuffer());
+  if (
+    bytes.length < 16 ||
+    bytes.length > 800000 ||
+    bytes[0] !== 255 ||
+    bytes[1] !== 216 ||
+    bytes[2] !== 255 ||
+    bytes.at(-2) !== 255 ||
+    bytes.at(-1) !== 217
+  )
+    return bad();
+  const body = new FormData();
+  body.set(
+    "file",
+    new Blob([bytes], { type: "image/jpeg" }),
+    "instructions.jpg",
+  );
+  body.set(
+    "schema",
+    JSON.stringify({
+      type: "object",
+      properties: {
+        instructions: {
+          type: "string",
+          description:
+            "Copy only the customer's print instructions, in the original script. Preserve page numbers, quantities, corrections, ink, paper sides and finishing exactly. Omit contact information and prices. Do not infer missing details. Leave empty if illegible or unrelated.",
+        },
+      },
+    }),
+  );
+  body.set("output_format", "json");
+  const root = "https://api.sarvam.ai/doc-ai/v1/job/";
+  const signal = AbortSignal.timeout(60000);
+  async function request(path, options = {}) {
+    const response = await fetch(root + path, {
+      headers,
+      signal,
+      redirect: "error",
+      ...options,
+    });
+    if (!response.ok) throw Error();
+    return response.json();
+  }
+  const failure = () =>
+    reply(
+      {
+        error:
+          "Could not read the entire slip. Check access or type the instructions manually.",
+      },
+      502,
+    );
+  try {
+    const job = await request("extract", { method: "POST", body });
+    if (
+      typeof job.job_id !== "string" ||
+      !/^[A-Za-z0-9_-]{1,100}$/.test(job.job_id)
+    )
+      return failure();
+    const prefix = job.job_id + "/";
+    let status = job.status;
+    for (let attempt = 0; attempt < 18 && status !== "completed"; attempt++) {
+      if (
+        ["failed", "partially_completed", "rejected", "cancelled"].includes(
+          status,
+        )
+      )
+        return failure();
+      if (attempt)
+        await new Promise((done) =>
+          setTimeout(done, Math.min(attempt, 3) * 1000),
+        );
+      const result = await request(prefix + "status");
+      status = result.status;
+    }
+    if (status !== "completed") return failure();
+    const r = await request(prefix + "results");
+    const text = r.result?.instructions;
+    if (
+      r.status !== "completed" ||
+      typeof text !== "string" ||
+      !text.trim() ||
+      text.length > 1500
+    )
+      return failure();
+    return reply({ text: text.trim() });
+  } catch {
+    return failure();
+  }
+}
 export default {
   async fetch(req, env = {}, runtime) {
     const path = new URL(req.url).pathname;
@@ -341,6 +440,7 @@ export default {
         "/api/plan",
         "/api/listen",
         "/api/dictate",
+        "/api/slip",
         "/api/speak",
         ...extras,
       ].includes(path)
@@ -359,6 +459,7 @@ export default {
     try {
       let body, endpoint, extra;
       const headers = { "api-subscription-key": token };
+      if (path === "/api/slip") return await extractSlip(req, headers);
       if (extras.includes(path)) {
         const raw = await req.text();
         if (raw.length > (path === "/api/ink" ? 401000 : 12000))
@@ -432,7 +533,8 @@ export default {
             "mr-IN": env.SARVAM_TTS_VOICE_MR,
           };
           const lang = data.language || "en-IN";
-          if (!env.SARVAM_TTS_MODEL)
+          const translated = data.translated === true;
+          if (!translated && !env.SARVAM_TTS_MODEL)
             return reply(
               {
                 error:
@@ -442,7 +544,9 @@ export default {
             );
           if (
             typeof lang !== "string" ||
-            !Object.hasOwn(voices, lang) ||
+            !(translated
+              ? Object.hasOwn(confirmations, lang)
+              : Object.hasOwn(voices, lang)) ||
             !data.text.trim() ||
             data.text.length > 500
           )
@@ -453,7 +557,7 @@ export default {
               },
               422,
             );
-          if (!voices[lang])
+          if (!translated && !voices[lang])
             return reply(
               {
                 error:
@@ -463,8 +567,9 @@ export default {
             );
           endpoint = "text-to-speech";
           body = JSON.stringify({
-            model: env.SARVAM_TTS_MODEL,
-            speaker: voices[lang],
+            ...(translated
+              ? { model: "bulbul:v3" }
+              : { model: env.SARVAM_TTS_MODEL, speaker: voices[lang] }),
             language_code: lang,
             text: data.text,
             output_audio_codec: "wav",

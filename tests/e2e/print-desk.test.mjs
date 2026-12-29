@@ -751,3 +751,33 @@ test("small screens can compare a proposal before committing it", async (t) => {
   assert.equal(await page.textContent("#total"), "₹122");
   assert.deepEqual(problems, []);
 });
+test("a photographed order stays local until consent, then waits for review", async (t) => {
+  let requests = 0;
+  const { page, problems } = await desk(t, async (p) => {
+    await p.route("**/api/status", (r) => r.fulfill({ json: { ready: true } }));
+    await p.route("**/api/slip", (r) => {
+      requests++;
+      return r.fulfill({ json: { text: "3 copies" } });
+    });
+  });
+  await page.getByText("Sarvam mode").waitFor();
+  const image = await page.locator("#instruction").screenshot();
+  const upload = () =>
+    page.locator("#slipFile").setInputFiles({
+      name: "private.png",
+      mimeType: "image/png",
+      buffer: image,
+    });
+  await upload();
+  await page.getByText("Read a print order").waitFor();
+  await press(page, "Close");
+  assert.equal(requests, 0);
+  await upload();
+  await press(page, "Send slip to Document AI");
+  await press(page, "Use these instructions");
+  assert.equal(requests, 1);
+  assert.equal(await page.inputValue("#instruction"), "3 copies");
+  assert.equal(await page.inputValue("#copies"), "2");
+  assert.equal(await page.textContent("#total"), "₹126");
+  assert.deepEqual(problems, []);
+});
